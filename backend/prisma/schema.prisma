@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  ACTIVE
+  RETURNED
+  REJECTED
+  CANCELLED
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  collegeOrArea String
+  phone         String
+  createdAt     DateTime  @default(now())
+
+  listings      Listing[] @relation("UserListings")
+  bookings      Booking[] @relation("UserBookings")
+}
+
+model Listing {
+  id              Int       @id @default(autoincrement())
+  ownerId         Int
+  title           String
+  description     String
+  category        String
+  dailyRate       Float
+  securityDeposit Float
+  area            String
+  imageUrl        String?
+  isAvailable     Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+
+  owner           User      @relation("UserListings", fields: [ownerId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+}
+
+model Booking {
+  id         Int           @id @default(autoincrement())
+  listingId  Int
+  borrowerId Int
+  startDate  DateTime
+  endDate    DateTime
+  totalPrice Float
+  status     BookingStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+
+  listing    Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  borrower   User          @relation("UserBookings", fields: [borrowerId], references: [id], onDelete: Cascade)
+}
