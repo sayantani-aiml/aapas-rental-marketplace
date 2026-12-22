@@ -3,65 +3,119 @@ import {
   BadgeCheck,
   Calculator,
   Camera,
+  Gamepad2,
   Laptop,
   MapPin,
+  Music,
+  Package,
   Projector,
   Star,
   Tent,
   Wrench,
 } from "lucide-react";
-import type { Listing, ListingCategory } from "@/lib/mock-data";
 
-interface ListingCardProps {
-  listing: Listing;
+export interface ListingCardData {
+  id: string | number;
+  title: string;
+  category: string;
+  dailyPrice: number;
+  deposit: number;
+  area: string;
+  condition?: string;
+  imageUrl?: string | null;
+  owner: {
+    name: string;
+    rating?: number;
+    verified?: boolean;
+  };
 }
 
-const CATEGORY_VISUALS: Record<
-  ListingCategory,
-  {
-    icon: typeof Camera;
-    bgClass: string;
-    iconClass: string;
-    tagLabel: string;
-  }
-> = {
-  "Cameras & Optics": {
-    icon: Camera,
-    bgClass: "bg-[#EAE3D7]",
-    iconClass: "text-navy",
-    tagLabel: "Creator Pick",
-  },
-  "Laptops & Tech": {
-    icon: Laptop,
-    bgClass: "bg-[#E5E9F0]",
-    iconClass: "text-slate-blue",
-    tagLabel: "Student Essential",
-  },
-  "Academic Essentials": {
-    icon: Calculator,
-    bgClass: "bg-[#EDE6DA]",
-    iconClass: "text-navy",
-    tagLabel: "Student Essential",
-  },
-  "Outdoor & Travel": {
-    icon: Tent,
-    bgClass: "bg-[#E2EBE6]",
-    iconClass: "text-verified",
-    tagLabel: "Weekend Ready",
-  },
-  "Audio & Projection": {
-    icon: Projector,
-    bgClass: "bg-[#E9E4DC]",
-    iconClass: "text-navy",
-    tagLabel: "Society Favorite",
-  },
-  Accessories: {
-    icon: Wrench,
-    bgClass: "bg-[#EFE7D8]",
-    iconClass: "text-slate-blue",
-    tagLabel: "Student Essential",
-  },
+interface ListingCardProps {
+  listing: ListingCardData;
+}
+
+interface CategoryVisual {
+  icon: typeof Camera;
+  bgClass: string;
+  iconClass: string;
+  tagLabel: string;
+}
+
+const DEFAULT_VISUAL: CategoryVisual = {
+  icon: Package,
+  bgClass: "bg-[#EAE3D7]",
+  iconClass: "text-navy",
+  tagLabel: "Student Essential",
 };
+
+function getCategoryVisual(category: string): CategoryVisual {
+  const key = category.toLowerCase();
+  if (key.includes("camera") || key.includes("photo") || key.includes("optic")) {
+    return {
+      icon: Camera,
+      bgClass: "bg-[#EAE3D7]",
+      iconClass: "text-navy",
+      tagLabel: "Creator Pick",
+    };
+  }
+  if (key.includes("laptop") || key.includes("electronic") || key.includes("tech")) {
+    return {
+      icon: Laptop,
+      bgClass: "bg-[#E5E9F0]",
+      iconClass: "text-slate-blue",
+      tagLabel: "Student Essential",
+    };
+  }
+  if (key.includes("academic") || key.includes("study") || key.includes("calc")) {
+    return {
+      icon: Calculator,
+      bgClass: "bg-[#EDE6DA]",
+      iconClass: "text-navy",
+      tagLabel: "Student Essential",
+    };
+  }
+  if (key.includes("outdoor") || key.includes("camp") || key.includes("travel")) {
+    return {
+      icon: Tent,
+      bgClass: "bg-[#E2EBE6]",
+      iconClass: "text-verified",
+      tagLabel: "Weekend Ready",
+    };
+  }
+  if (key.includes("project") || key.includes("audio")) {
+    return {
+      icon: Projector,
+      bgClass: "bg-[#E9E4DC]",
+      iconClass: "text-navy",
+      tagLabel: "Society Favorite",
+    };
+  }
+  if (key.includes("music") || key.includes("guitar")) {
+    return {
+      icon: Music,
+      bgClass: "bg-[#EFE7D8]",
+      iconClass: "text-navy",
+      tagLabel: "Campus Favorite",
+    };
+  }
+  if (key.includes("game")) {
+    return {
+      icon: Gamepad2,
+      bgClass: "bg-[#E5E9F0]",
+      iconClass: "text-slate-blue",
+      tagLabel: "Hostel Night",
+    };
+  }
+  if (key.includes("access") || key.includes("tool")) {
+    return {
+      icon: Wrench,
+      bgClass: "bg-[#EFE7D8]",
+      iconClass: "text-slate-blue",
+      tagLabel: "Student Essential",
+    };
+  }
+  return DEFAULT_VISUAL;
+}
 
 function formatINR(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -70,21 +124,32 @@ function formatINR(amount: number): string {
 }
 
 export function ListingCard({ listing }: ListingCardProps) {
-  const visual = CATEGORY_VISUALS[listing.category];
+  const visual = getCategoryVisual(listing.category);
   const Icon = visual.icon;
+  const rating = listing.owner.rating;
+  const isVerified = listing.owner.verified ?? true;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-slate-blue/40">
-      {/* 4:3 Image Placeholder */}
+      {/* 4:3 Image or Placeholder */}
       <div
         className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden ${visual.bgClass}`}
       >
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/70 bg-surface/80 transition-transform duration-200 group-hover:scale-105">
-          <Icon
-            className={`h-8 w-8 stroke-[1.75] ${visual.iconClass}`}
-            aria-hidden="true"
+        {listing.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={listing.imageUrl}
+            alt={listing.title}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
           />
-        </div>
+        ) : (
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/70 bg-surface/80 transition-transform duration-200 group-hover:scale-105">
+            <Icon
+              className={`h-8 w-8 stroke-[1.75] ${visual.iconClass}`}
+              aria-hidden="true"
+            />
+          </div>
+        )}
 
         {/* Corner Tag Pill */}
         <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-border bg-cream/95 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-navy">
@@ -92,9 +157,11 @@ export function ListingCard({ listing }: ListingCardProps) {
         </span>
 
         {/* Condition chip */}
-        <span className="absolute bottom-3 right-3 rounded-md bg-navy/85 px-2 py-0.5 text-[11px] font-medium text-surface">
-          {listing.condition}
-        </span>
+        {listing.condition && (
+          <span className="absolute bottom-3 right-3 rounded-md bg-navy/85 px-2 py-0.5 text-[11px] font-medium text-surface">
+            {listing.condition}
+          </span>
+        )}
       </div>
 
       {/* Card Body */}
@@ -128,20 +195,26 @@ export function ListingCard({ listing }: ListingCardProps) {
           <div className="mt-3 flex items-center justify-between border-t border-border/80 pt-3 text-xs">
             <span className="inline-flex min-w-0 items-center gap-1 font-medium text-text">
               <span className="truncate">{listing.owner.name}</span>
-              {listing.owner.verified && (
+              {isVerified && (
                 <BadgeCheck
                   className="h-3.5 w-3.5 shrink-0 text-verified"
                   aria-label="Verified owner"
                 />
               )}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-navy tabular-nums">
-              <Star
-                className="h-3.5 w-3.5 fill-gold text-gold"
-                aria-hidden="true"
-              />
-              {listing.owner.rating.toFixed(1)}
-            </span>
+            {typeof rating === "number" ? (
+              <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-navy tabular-nums">
+                <Star
+                  className="h-3.5 w-3.5 fill-gold text-gold"
+                  aria-hidden="true"
+                />
+                {rating.toFixed(1)}
+              </span>
+            ) : (
+              <span className="shrink-0 text-[11px] font-medium text-verified">
+                Verified
+              </span>
+            )}
           </div>
 
           {/* Action */}

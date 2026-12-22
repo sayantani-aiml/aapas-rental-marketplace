@@ -2,7 +2,18 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Lock, Mail, MapPin, Phone, ShieldCheck, User } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Sparkles,
+  User,
+} from "lucide-react";
 import { AapasLogo } from "@/components/AapasLogo";
 
 type AuthMode = "signin" | "signup";
@@ -15,14 +26,6 @@ const CAMPUS_AREAS = [
   "Techno Main",
 ] as const;
 
-interface FormErrors {
-  fullName?: string;
-  email?: string;
-  password?: string;
-  area?: string;
-  phone?: string;
-}
-
 export function AuthClient() {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>("signin");
@@ -33,25 +36,33 @@ export function AuthClient() {
   const [password, setPassword] = useState("");
   const [area, setArea] = useState<string>(CAMPUS_AREAS[0]);
   const [phone, setPhone] = useState("");
-  const [errors, setErrors] = useState<FormErrors>({});
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode);
-    setErrors({});
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrors({});
+    setIsSubmitting(true);
+
+    const demoUser = {
+      id: 1,
+      name: fullName.trim() || "Arjun Chatterjee",
+      email: email.trim() || "arjun@aapas.demo",
+      collegeOrArea: area || "Salt Lake / Sector V",
+      phone: phone.trim() || "9876543210",
+    };
+
     try {
-      window.localStorage.setItem("aapas_user", "true");
-      if (fullName.trim()) {
-        window.localStorage.setItem("aapas_user_name", fullName.trim());
-      }
+      localStorage.setItem("aapas_token", "demo-token");
+      localStorage.setItem("aapas_user", JSON.stringify(demoUser));
       window.dispatchEvent(new Event("aapas-auth-change"));
     } catch {
       // Ignore storage errors in restricted contexts
     }
+
     router.push("/dashboard");
   }
 
@@ -105,8 +116,14 @@ export function AuthClient() {
           </button>
         </div>
 
+        {/* Demo Mode Note */}
+        <div className="mt-5 flex items-center justify-center gap-1.5 rounded-full border border-gold/30 bg-[#FBF4E6] px-3.5 py-1.5 text-xs font-medium text-[#8F6520]">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
+          <span>Demo Mode — instant login enabled.</span>
+        </div>
+
         {/* Form */}
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {mode === "signup" && (
             <div>
               <label
@@ -123,20 +140,14 @@ export function AuthClient() {
                 <input
                   id="auth-full-name"
                   type="text"
+                  required
                   autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g., Arjun Chatterjee"
-                  className={`h-11 w-full rounded-xl border bg-cream/50 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-navy/15 ${
-                    errors.fullName
-                      ? "border-red-500/70"
-                      : "border-border focus:border-navy/40"
-                  }`}
+                  className="h-11 w-full rounded-xl border border-border bg-cream/50 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15"
                 />
               </div>
-              {errors.fullName && (
-                <p className="mt-1 text-xs text-red-700">{errors.fullName}</p>
-              )}
             </div>
           )}
 
@@ -155,20 +166,14 @@ export function AuthClient() {
               <input
                 id="auth-email"
                 type="email"
+                required
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@jadavpuruniversity.in"
-                className={`h-11 w-full rounded-xl border bg-cream/50 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-navy/15 ${
-                  errors.email
-                    ? "border-red-500/70"
-                    : "border-border focus:border-navy/40"
-                }`}
+                className="h-11 w-full rounded-xl border border-border bg-cream/50 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15"
               />
             </div>
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-700">{errors.email}</p>
-            )}
           </div>
 
           <div>
@@ -186,17 +191,15 @@ export function AuthClient() {
               <input
                 id="auth-password"
                 type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
                 autoComplete={
                   mode === "signin" ? "current-password" : "new-password"
                 }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
-                className={`h-11 w-full rounded-xl border bg-cream/50 pl-9 pr-10 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-navy/15 ${
-                  errors.password
-                    ? "border-red-500/70"
-                    : "border-border focus:border-navy/40"
-                }`}
+                className="h-11 w-full rounded-xl border border-border bg-cream/50 pl-9 pr-10 text-sm text-text placeholder:text-text-muted focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15"
               />
               <button
                 type="button"
@@ -211,9 +214,6 @@ export function AuthClient() {
                 )}
               </button>
             </div>
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-700">{errors.password}</p>
-            )}
           </div>
 
           {mode === "signup" && (
@@ -232,13 +232,10 @@ export function AuthClient() {
                   />
                   <select
                     id="auth-area"
+                    required
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
-                    className={`h-11 w-full cursor-pointer appearance-none rounded-xl border bg-cream/50 pl-9 pr-4 text-sm text-text focus:outline-none focus:ring-2 focus:ring-navy/15 ${
-                      errors.area
-                        ? "border-red-500/70"
-                        : "border-border focus:border-navy/40"
-                    }`}
+                    className="h-11 w-full cursor-pointer appearance-none rounded-xl border border-border bg-cream/50 pl-9 pr-4 text-sm text-text focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15"
                   >
                     {CAMPUS_AREAS.map((option) => (
                       <option key={option} value={option}>
@@ -247,9 +244,6 @@ export function AuthClient() {
                     ))}
                   </select>
                 </div>
-                {errors.area && (
-                  <p className="mt-1 text-xs text-red-700">{errors.area}</p>
-                )}
               </div>
 
               <div>
@@ -267,35 +261,34 @@ export function AuthClient() {
                   <input
                     id="auth-phone"
                     type="tel"
+                    required
                     autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98300 12345"
-                    className={`h-11 w-full rounded-xl border bg-cream/50 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-navy/15 ${
-                      errors.phone
-                        ? "border-red-500/70"
-                        : "border-border focus:border-navy/40"
-                    }`}
+                    className="h-11 w-full rounded-xl border border-border bg-cream/50 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15"
                   />
                 </div>
-                {errors.phone && (
-                  <p className="mt-1 text-xs text-red-700">{errors.phone}</p>
-                )}
               </div>
             </>
           )}
 
           <button
             type="submit"
-            className="mt-2 inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-navy px-4 text-sm font-semibold text-surface transition-colors hover:bg-navy-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+            disabled={isSubmitting}
+            className="mt-2 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-semibold text-surface transition-colors hover:bg-navy-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {mode === "signin" ? "Sign In" : "Create Account"}
+            {isSubmitting && (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            )}
+            {mode === "signin"
+              ? isSubmitting
+                ? "Signing In..."
+                : "Sign In"
+              : isSubmitting
+                ? "Creating Account..."
+                : "Create Account"}
           </button>
-
-          <p className="text-center text-xs text-text-muted">
-            Demo mode: click {mode === "signin" ? "Sign In" : "Create Account"} to
-            explore the dashboard.
-          </p>
         </form>
 
         {/* Trust Footer Note */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowUpDown,
@@ -10,16 +10,19 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { ListingCard } from "@/components/ListingCard";
-import type { KolkataArea, Listing, ListingCategory } from "@/lib/mock-data";
+import { ListingCard, type ListingCardData } from "@/components/ListingCard";
+import { getListings, type ApiListing } from "@/lib/api";
+import { MOCK_LISTINGS, type Listing as MockListing } from "@/lib/mock-data";
 
-const AREA_FILTERS: Array<"All Kolkata" | KolkataArea> = [
+const AREA_FILTERS = [
   "All Kolkata",
   "Jadavpur & JU",
   "Salt Lake / Sector V",
   "College Street",
   "Gariahat",
-];
+] as const;
+
+type AreaFilter = (typeof AREA_FILTERS)[number];
 
 type CategoryFilterKey =
   | "all"
@@ -33,26 +36,13 @@ type CategoryFilterKey =
 const CATEGORY_FILTERS: Array<{
   key: CategoryFilterKey;
   label: string;
-  mappedCategory?: ListingCategory;
 }> = [
   { key: "all", label: "All Categories" },
-  { key: "cameras", label: "Cameras", mappedCategory: "Cameras & Optics" },
-  { key: "laptops", label: "Laptops", mappedCategory: "Laptops & Tech" },
-  {
-    key: "calculators",
-    label: "Calculators",
-    mappedCategory: "Academic Essentials",
-  },
-  {
-    key: "camping",
-    label: "Travel & Camping",
-    mappedCategory: "Outdoor & Travel",
-  },
-  {
-    key: "projectors",
-    label: "Projectors",
-    mappedCategory: "Audio & Projection",
-  },
+  { key: "cameras", label: "Cameras" },
+  { key: "laptops", label: "Laptops" },
+  { key: "calculators", label: "Calculators" },
+  { key: "camping", label: "Travel & Camping" },
+  { key: "projectors", label: "Projectors" },
   { key: "tools", label: "Power Tools" },
 ];
 
@@ -71,9 +61,12 @@ const MIN_PRICE_LIMIT = 50;
 function normalizeCategoryParam(raw: string | null): CategoryFilterKey {
   if (!raw) return "all";
   const value = raw.trim().toLowerCase();
-  if (value.includes("camera") || value.includes("optic")) return "cameras";
-  if (value.includes("laptop") || value.includes("tech")) return "laptops";
-  if (value.includes("calc") || value.includes("academic")) return "calculators";
+  if (value.includes("camera") || value.includes("photo") || value.includes("optic"))
+    return "cameras";
+  if (value.includes("laptop") || value.includes("tech") || value.includes("electronic"))
+    return "laptops";
+  if (value.includes("calc") || value.includes("study") || value.includes("academic"))
+    return "calculators";
   if (value.includes("camp") || value.includes("travel") || value.includes("outdoor"))
     return "camping";
   if (value.includes("project") || value.includes("audio")) return "projectors";
@@ -81,7 +74,7 @@ function normalizeCategoryParam(raw: string | null): CategoryFilterKey {
   return "all";
 }
 
-function normalizeAreaParam(raw: string | null): "All Kolkata" | KolkataArea {
+function normalizeAreaParam(raw: string | null): AreaFilter {
   if (!raw) return "All Kolkata";
   const lower = raw.trim().toLowerCase();
   const match = AREA_FILTERS.find((item) => item.toLowerCase() === lower);
@@ -94,26 +87,116 @@ function normalizeAreaParam(raw: string | null): "All Kolkata" | KolkataArea {
   return "All Kolkata";
 }
 
-function matchesCategory(listing: Listing, key: CategoryFilterKey): boolean {
-  if (key === "all") return true;
-  if (key === "tools") {
-    const haystack = `${listing.title} ${listing.description}`.toLowerCase();
-    return haystack.includes("power tool") || haystack.includes("drill");
+function matchesArea(listingArea: string, filter: AreaFilter): boolean {
+  if (filter === "All Kolkata") return true;
+  const area = listingArea.toLowerCase();
+  switch (filter) {
+    case "Jadavpur & JU":
+      return area.includes("jadavpur") || area.includes("ju");
+    case "Salt Lake / Sector V":
+      return area.includes("salt lake") || area.includes("sector v");
+    case "College Street":
+      return area.includes("college street");
+    case "Gariahat":
+      return area.includes("gariahat") || area.includes("south kolkata");
+    default:
+      return true;
   }
-  const config = CATEGORY_FILTERS.find((c) => c.key === key);
-  return config?.mappedCategory ? listing.category === config.mappedCategory : true;
 }
 
-interface ExploreClientProps {
-  listings: Listing[];
+function matchesCategory(listing: ApiListing, key: CategoryFilterKey): boolean {
+  if (key === "all") return true;
+  const cat = listing.category.toLowerCase();
+  const text = `${listing.title} ${listing.description}`.toLowerCase();
+  switch (key) {
+    case "cameras":
+      return (
+        cat.includes("camera") ||
+        cat.includes("photo") ||
+        cat.includes("optic")
+      );
+    case "laptops":
+      return (
+        cat.includes("laptop") ||
+        cat.includes("tech") ||
+        cat.includes("electronic")
+      );
+    case "calculators":
+      return (
+        cat.includes("calc") ||
+        cat.includes("study") ||
+        cat.includes("academic") ||
+        text.includes("calculator")
+      );
+    case "camping":
+      return (
+        cat.includes("outdoor") ||
+        cat.includes("camp") ||
+        cat.includes("travel") ||
+        text.includes("tent")
+      );
+    case "projectors":
+      return (
+        cat.includes("project") ||
+        cat.includes("audio") ||
+        text.includes("projector")
+      );
+    case "tools":
+      return (
+        cat.includes("tool") ||
+        text.includes("power tool") ||
+        text.includes("drill")
+      );
+    default:
+      return true;
+  }
 }
 
-export function ExploreClient({ listings }: ExploreClientProps) {
+function mapApiListingToCard(item: ApiListing): ListingCardData {
+  return {
+    id: item.id,
+    title: item.title,
+    category: item.category,
+    dailyPrice: item.dailyRate,
+    deposit: item.securityDeposit,
+    area: item.area,
+    imageUrl: item.imageUrl,
+    owner: {
+      name: item.owner?.name ?? "AAPAS Member",
+      verified: true,
+    },
+  };
+}
+
+function mapMockListingsToApi(items: MockListing[]): ApiListing[] {
+  return items.map((item, idx) => ({
+    id: idx + 1,
+    ownerId: idx + 1,
+    title: item.title,
+    description: item.description,
+    category: item.category,
+    dailyRate: item.dailyPrice,
+    securityDeposit: item.deposit,
+    area: item.area,
+    imageUrl: null,
+    isAvailable: item.available,
+    createdAt: new Date(Date.now() - idx * 86_400_000).toISOString(),
+    owner: {
+      id: idx + 1,
+      name: item.owner.name,
+      collegeOrArea: item.owner.institution ?? item.owner.area,
+    },
+  }));
+}
+
+const FALLBACK_LISTINGS: ApiListing[] = mapMockListingsToApi(MOCK_LISTINGS);
+
+export function ExploreClient() {
   const searchParams = useSearchParams();
 
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [selectedArea, setSelectedArea] = useState<"All Kolkata" | KolkataArea>(
-    () => normalizeAreaParam(searchParams.get("area"))
+  const [selectedArea, setSelectedArea] = useState<AreaFilter>(() =>
+    normalizeAreaParam(searchParams.get("area"))
   );
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilterKey>(
     () => normalizeCategoryParam(searchParams.get("category"))
@@ -121,6 +204,34 @@ export function ExploreClient({ listings }: ExploreClientProps) {
   const [maxPrice, setMaxPrice] = useState<number>(MAX_PRICE_LIMIT);
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const [listings, setListings] = useState<ApiListing[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadListings() {
+      setIsLoading(true);
+      try {
+        const trimmed = query.trim();
+        const data = await getListings(trimmed ? { search: trimmed } : {});
+        if (!active) return;
+        setListings(Array.isArray(data) && data.length > 0 ? data : FALLBACK_LISTINGS);
+      } catch {
+        if (!active) return;
+        setListings(FALLBACK_LISTINGS);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    const timer = setTimeout(loadListings, query.trim() ? 200 : 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const hasActiveFilters =
     query.trim().length > 0 ||
@@ -142,46 +253,29 @@ export function ExploreClient({ listings }: ExploreClientProps) {
   }
 
   const filteredListings = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
-
+    const trimmedQuery = query.trim().toLowerCase();
     const filtered = listings.filter((listing) => {
-      if (selectedArea !== "All Kolkata" && listing.area !== selectedArea) {
-        return false;
+      if (trimmedQuery) {
+        const haystack =
+          `${listing.title} ${listing.description} ${listing.category} ${listing.area} ${listing.owner?.name ?? ""}`.toLowerCase();
+        if (!haystack.includes(trimmedQuery)) return false;
       }
-      if (!matchesCategory(listing, selectedCategory)) {
-        return false;
-      }
-      if (listing.dailyPrice > maxPrice) {
-        return false;
-      }
-      if (trimmed) {
-        const searchable = [
-          listing.title,
-          listing.description,
-          listing.category,
-          listing.area,
-          listing.owner.name,
-          listing.owner.institution ?? "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!searchable.includes(trimmed)) {
-          return false;
-        }
-      }
+      if (!matchesArea(listing.area, selectedArea)) return false;
+      if (!matchesCategory(listing, selectedCategory)) return false;
+      if (listing.dailyRate > maxPrice) return false;
       return true;
     });
 
     const sorted = [...filtered];
     switch (sortBy) {
       case "price-asc":
-        sorted.sort((a, b) => a.dailyPrice - b.dailyPrice);
+        sorted.sort((a, b) => a.dailyRate - b.dailyRate);
         break;
       case "price-desc":
-        sorted.sort((a, b) => b.dailyPrice - a.dailyPrice);
+        sorted.sort((a, b) => b.dailyRate - a.dailyRate);
         break;
       case "rating-desc":
-        sorted.sort((a, b) => b.owner.rating - a.owner.rating);
+        sorted.sort((a, b) => b.id - a.id);
         break;
       case "recommended":
       default:
@@ -303,7 +397,7 @@ export function ExploreClient({ listings }: ExploreClientProps) {
           Explore Rentals
         </h1>
         <p className="mt-1.5 text-sm text-text-muted sm:text-base">
-          Verified gear from students and neighbors across Kolkata.
+          Live listings from verified students and neighbors across Kolkata.
         </p>
       </div>
 
@@ -351,12 +445,18 @@ export function ExploreClient({ listings }: ExploreClientProps) {
 
           {/* Result count */}
           <p className="text-xs font-medium text-text-muted tabular-nums sm:px-2 sm:text-sm">
-            <span className="font-semibold text-navy">
-              {filteredListings.length}
-            </span>{" "}
-            {filteredListings.length === 1
-              ? "rental available"
-              : "rentals available"}
+            {isLoading ? (
+              "Loading rentals..."
+            ) : (
+              <>
+                <span className="font-semibold text-navy">
+                  {filteredListings.length}
+                </span>{" "}
+                {filteredListings.length === 1
+                  ? "rental available"
+                  : "rentals available"}
+              </>
+            )}
           </p>
 
           {/* Sort dropdown */}
@@ -403,10 +503,22 @@ export function ExploreClient({ listings }: ExploreClientProps) {
 
         {/* Results Grid */}
         <div className="lg:col-span-9">
-          {filteredListings.length > 0 ? (
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-80 animate-pulse rounded-2xl border border-border bg-surface"
+                />
+              ))}
+            </div>
+          ) : filteredListings.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredListings.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+                <ListingCard
+                  key={listing.id}
+                  listing={mapApiListingToCard(listing)}
+                />
               ))}
             </div>
           ) : (
