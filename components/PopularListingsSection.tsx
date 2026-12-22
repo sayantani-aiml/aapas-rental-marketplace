@@ -30,7 +30,6 @@ export function PopularListingsSection({
 
   return (
     <section
-      id="how-it-works"
       aria-labelledby="popular-kolkata-heading"
       className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16"
     >
