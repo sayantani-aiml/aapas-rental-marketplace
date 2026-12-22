@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, MapPin, Menu, X } from "lucide-react";
 import { AapasLogo } from "@/components/AapasLogo";
+import { logoutUser } from "@/lib/api";
 
 const PUBLIC_NAV_LINKS = [
   { href: "/#about", label: "About" },
@@ -50,13 +51,7 @@ export function Navbar() {
   const navLinks = isLoggedIn ? AUTH_NAV_LINKS : PUBLIC_NAV_LINKS;
 
   function handleSignOut() {
-    try {
-      window.localStorage.removeItem("aapas_token");
-      window.localStorage.removeItem("aapas_user");
-      window.dispatchEvent(new Event("aapas-auth-change"));
-    } catch {
-      // Ignore storage errors in restricted contexts
-    }
+    logoutUser();
     setMobileOpen(false);
     router.push("/");
   }

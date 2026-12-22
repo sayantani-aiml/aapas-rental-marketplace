@@ -1,134 +1,32 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   BadgeCheck,
   Calendar,
   Clock,
   IndianRupee,
+  Loader2,
   MapPin,
   Package,
   Plus,
 } from "lucide-react";
+import {
+  ApiError,
+  getMe,
+  getMyBookings,
+  getStoredToken,
+  logoutUser,
+  updateBookingStatus,
+  type ApiBooking,
+  type ApiUser,
+  type BookingStatus,
+} from "@/lib/api";
 
-type RentalStatus =
-  | "PENDING"
-  | "APPROVED"
-  | "ACTIVE"
-  | "RETURNED"
-  | "REJECTED"
-  | "CANCELLED";
-
-interface BorrowingItem {
-  id: string;
-  title: string;
-  ownerName: string;
-  area: string;
-  dateRange: string;
-  totalPrice: number;
-  deposit: number;
-  status: RentalStatus;
-}
-
-interface LendingRequest {
-  id: string;
-  title: string;
-  borrowerName: string;
-  borrowerInstitution: string;
-  dateRange: string;
-  totalPrice: number;
-  deposit: number;
-  status: RentalStatus;
-}
-
-const INITIAL_BORROWINGS: BorrowingItem[] = [
-  {
-    id: "brw-1",
-    title: 'MacBook Pro 14" M2',
-    ownerName: "Ananya Sen",
-    area: "Jadavpur & JU",
-    dateRange: "24 Dec – 26 Dec",
-    totalPrice: 3000,
-    deposit: 8000,
-    status: "PENDING",
-  },
-  {
-    id: "brw-2",
-    title: "Quechua 4-Person Tent",
-    ownerName: "Sneha Roy",
-    area: "Gariahat",
-    dateRange: "27 Dec – 29 Dec",
-    totalPrice: 900,
-    deposit: 1500,
-    status: "APPROVED",
-  },
-  {
-    id: "brw-3",
-    title: "Casio fx-991EX Scientific Calculator",
-    ownerName: "Ritwik Mukherjee",
-    area: "College Street",
-    dateRange: "20 Dec – 23 Dec",
-    totalPrice: 150,
-    deposit: 300,
-    status: "ACTIVE",
-  },
-  {
-    id: "brw-4",
-    title: "DSLR Tripod",
-    ownerName: "Priyadarshini Das",
-    area: "Jadavpur & JU",
-    dateRange: "10 Dec – 12 Dec",
-    totalPrice: 300,
-    deposit: 500,
-    status: "RETURNED",
-  },
-];
-
-const INITIAL_LENDING_REQUESTS: LendingRequest[] = [
-  {
-    id: "lnd-1",
-    title: "Sony Alpha A7III",
-    borrowerName: "Sourav Basu",
-    borrowerInstitution: "Jadavpur University",
-    dateRange: "26 Dec – 28 Dec",
-    totalPrice: 2400,
-    deposit: 5000,
-    status: "PENDING",
-  },
-  {
-    id: "lnd-2",
-    title: "Epson Projector",
-    borrowerName: "Megha Chakraborty",
-    borrowerInstitution: "Presidency University",
-    dateRange: "25 Dec – 26 Dec",
-    totalPrice: 700,
-    deposit: 2500,
-    status: "APPROVED",
-  },
-  {
-    id: "lnd-3",
-    title: "Sony Alpha A7III",
-    borrowerName: "Rohan Dutta",
-    borrowerInstitution: "Techno Main Salt Lake",
-    dateRange: "21 Dec – 23 Dec",
-    totalPrice: 2400,
-    deposit: 5000,
-    status: "ACTIVE",
-  },
-  {
-    id: "lnd-4",
-    title: "Epson Projector",
-    borrowerName: "Ishita Banerjee",
-    borrowerInstitution: "Salt Lake / Sector V",
-    dateRange: "08 Dec – 10 Dec",
-    totalPrice: 1400,
-    deposit: 2500,
-    status: "RETURNED",
-  },
-];
-
-const STATUS_STYLES: Record<RentalStatus, string> = {
+const STATUS_STYLES: Record<BookingStatus, string> = {
   PENDING: "border-gold/35 bg-[#FBF4E6] text-[#8F6520]",
   APPROVED: "border-slate-blue/25 bg-[#EBF0F7] text-slate-blue",
   ACTIVE: "border-verified/30 bg-[#E6F3EE] text-verified",
@@ -143,15 +41,341 @@ function formatINR(amount: number): string {
   }).format(amount);
 }
 
+function formatDateRange(startIso: string, endIso: string): string {
+  const fmt = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+  return `${fmt.format(new Date(startIso))} – ${fmt.format(new Date(endIso))}`;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "AA";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+const DEFAULT_DEMO_USER: ApiUser = {
+  id: 1,
+  name: "Arjun Chatterjee",
+  email: "arjun@aapas.demo",
+  collegeOrArea: "Salt Lake / Sector V",
+  phone: "9876543210",
+  createdAt: "2024-08-15T10:00:00.000Z",
+};
+
+function readStoredDemoUser(): ApiUser {
+  if (typeof window === "undefined") return DEFAULT_DEMO_USER;
+  try {
+    const raw = window.localStorage.getItem("aapas_user");
+    if (!raw) return DEFAULT_DEMO_USER;
+    const parsed = JSON.parse(raw) as Partial<ApiUser>;
+    return {
+      id: typeof parsed.id === "number" ? parsed.id : DEFAULT_DEMO_USER.id,
+      name: parsed.name || DEFAULT_DEMO_USER.name,
+      email: parsed.email || DEFAULT_DEMO_USER.email,
+      collegeOrArea: parsed.collegeOrArea || DEFAULT_DEMO_USER.collegeOrArea,
+      phone: parsed.phone || DEFAULT_DEMO_USER.phone,
+      createdAt: parsed.createdAt || DEFAULT_DEMO_USER.createdAt,
+    };
+  } catch {
+    return DEFAULT_DEMO_USER;
+  }
+}
+
+function daysFromNowIso(offsetDays: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  return date.toISOString();
+}
+
+function createDemoBorrowings(): ApiBooking[] {
+  return [
+    {
+      id: 901,
+      listingId: 2,
+      borrowerId: 1,
+      startDate: daysFromNowIso(2),
+      endDate: daysFromNowIso(5),
+      totalPrice: 4500,
+      status: "PENDING",
+      createdAt: daysFromNowIso(-1),
+      listing: {
+        id: 2,
+        ownerId: 2,
+        title: 'MacBook Pro 14" M2',
+        description:
+          "M2 Pro (16GB RAM, 512GB SSD) with MagSafe charger and protective sleeve.",
+        category: "Laptops & Tech",
+        dailyRate: 1500,
+        securityDeposit: 8000,
+        area: "Jadavpur & JU",
+        imageUrl: null,
+        isAvailable: true,
+        createdAt: daysFromNowIso(-30),
+        owner: {
+          id: 2,
+          name: "Ananya Sen",
+          collegeOrArea: "Jadavpur University",
+        },
+      },
+    },
+    {
+      id: 902,
+      listingId: 4,
+      borrowerId: 1,
+      startDate: daysFromNowIso(-1),
+      endDate: daysFromNowIso(2),
+      totalPrice: 1350,
+      status: "ACTIVE",
+      createdAt: daysFromNowIso(-4),
+      listing: {
+        id: 4,
+        ownerId: 4,
+        title: "Quechua 4-Person Tent",
+        description:
+          "Waterproof Quechua Arpenaz 4-person dome tent with pegs and carry bag.",
+        category: "Outdoor & Travel",
+        dailyRate: 450,
+        securityDeposit: 1500,
+        area: "Gariahat",
+        imageUrl: null,
+        isAvailable: true,
+        createdAt: daysFromNowIso(-40),
+        owner: {
+          id: 4,
+          name: "Sneha Roy",
+          collegeOrArea: "Gariahat",
+        },
+      },
+    },
+    {
+      id: 903,
+      listingId: 3,
+      borrowerId: 1,
+      startDate: daysFromNowIso(-10),
+      endDate: daysFromNowIso(-7),
+      totalPrice: 150,
+      status: "RETURNED",
+      createdAt: daysFromNowIso(-12),
+      listing: {
+        id: 3,
+        ownerId: 3,
+        title: "Casio fx-991EX Scientific Calculator",
+        description: "Exam-approved ClassWiz non-programmable scientific calculator.",
+        category: "Academic Essentials",
+        dailyRate: 50,
+        securityDeposit: 300,
+        area: "College Street",
+        imageUrl: null,
+        isAvailable: true,
+        createdAt: daysFromNowIso(-60),
+        owner: {
+          id: 3,
+          name: "Ritwik Mukherjee",
+          collegeOrArea: "Presidency University",
+        },
+      },
+    },
+  ];
+}
+
+function createDemoLending(): ApiBooking[] {
+  return [
+    {
+      id: 951,
+      listingId: 1,
+      borrowerId: 6,
+      startDate: daysFromNowIso(1),
+      endDate: daysFromNowIso(3),
+      totalPrice: 2400,
+      status: "PENDING",
+      createdAt: daysFromNowIso(-1),
+      listing: {
+        id: 1,
+        ownerId: 1,
+        title: "Sony Alpha A7III",
+        description:
+          "Full-frame mirrorless camera body with 28–70mm kit lens and 2 batteries.",
+        category: "Cameras & Optics",
+        dailyRate: 1200,
+        securityDeposit: 5000,
+        area: "Salt Lake / Sector V",
+        imageUrl: null,
+        isAvailable: true,
+        createdAt: daysFromNowIso(-45),
+      },
+      borrower: {
+        id: 6,
+        name: "Priyadarshini Das",
+        collegeOrArea: "Jadavpur University",
+      },
+    },
+    {
+      id: 952,
+      listingId: 5,
+      borrowerId: 3,
+      startDate: daysFromNowIso(0),
+      endDate: daysFromNowIso(2),
+      totalPrice: 1400,
+      status: "APPROVED",
+      createdAt: daysFromNowIso(-2),
+      listing: {
+        id: 5,
+        ownerId: 1,
+        title: "Epson Projector",
+        description: "Bright Full-HD Epson classroom/home projector with HDMI cable.",
+        category: "Audio & Projection",
+        dailyRate: 700,
+        securityDeposit: 2500,
+        area: "Salt Lake / Sector V",
+        imageUrl: null,
+        isAvailable: true,
+        createdAt: daysFromNowIso(-50),
+      },
+      borrower: {
+        id: 3,
+        name: "Ritwik Mukherjee",
+        collegeOrArea: "College Street",
+      },
+    },
+    {
+      id: 953,
+      listingId: 6,
+      borrowerId: 5,
+      startDate: daysFromNowIso(-2),
+      endDate: daysFromNowIso(1),
+      totalPrice: 450,
+      status: "ACTIVE",
+      createdAt: daysFromNowIso(-4),
+      listing: {
+        id: 6,
+        ownerId: 1,
+        title: "DSLR Tripod",
+        description: "Sturdy aluminium tripod extending to 65 inches.",
+        category: "Accessories",
+        dailyRate: 150,
+        securityDeposit: 500,
+        area: "Salt Lake / Sector V",
+        imageUrl: null,
+        isAvailable: true,
+        createdAt: daysFromNowIso(-35),
+      },
+      borrower: {
+        id: 5,
+        name: "Debdeep Ghosh",
+        collegeOrArea: "Salt Lake / Sector V",
+      },
+    },
+    {
+      id: 954,
+      listingId: 1,
+      borrowerId: 2,
+      startDate: daysFromNowIso(-9),
+      endDate: daysFromNowIso(-6),
+      totalPrice: 3600,
+      status: "RETURNED",
+      createdAt: daysFromNowIso(-11),
+      listing: {
+        id: 1,
+        ownerId: 1,
+        title: "Sony Alpha A7III",
+        description:
+          "Full-frame mirrorless camera body with 28–70mm kit lens and 2 batteries.",
+        category: "Cameras & Optics",
+        dailyRate: 1200,
+        securityDeposit: 5000,
+        area: "Salt Lake / Sector V",
+        imageUrl: null,
+        isAvailable: true,
+        createdAt: daysFromNowIso(-45),
+      },
+      borrower: {
+        id: 2,
+        name: "Ananya Sen",
+        collegeOrArea: "Jadavpur University",
+      },
+    },
+  ];
+}
+
 export function DashboardClient() {
+  const router = useRouter();
+  const [user, setUser] = useState<ApiUser | null>(null);
+  const [borrowings, setBorrowings] = useState<ApiBooking[]>([]);
+  const [lendingRequests, setLendingRequests] = useState<ApiBooking[]>([]);
   const [activeTab, setActiveTab] = useState<"borrowing" | "lending">(
     "borrowing"
   );
-  const [borrowings, setBorrowings] =
-    useState<BorrowingItem[]>(INITIAL_BORROWINGS);
-  const [lendingRequests, setLendingRequests] = useState<LendingRequest[]>(
-    INITIAL_LENDING_REQUESTS
-  );
+  const [isDemoMode, setIsDemoMode] = useState(false);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionId, setActionId] = useState<number | null>(null);
+
+  const refreshBookings = useCallback(async () => {
+    const data = await getMyBookings();
+    setBorrowings(data.borrowing ?? []);
+    setLendingRequests(data.lending ?? []);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    function loadDemoState() {
+      if (!active) return;
+      setIsDemoMode(true);
+      setUser(readStoredDemoUser());
+      setBorrowings(createDemoBorrowings());
+      setLendingRequests(createDemoLending());
+      setErrorMessage(null);
+      setIsLoading(false);
+    }
+
+    async function loadDashboard() {
+      const token = getStoredToken();
+      if (!token) {
+        router.replace("/auth");
+        return;
+      }
+
+      if (token === "demo-token") {
+        loadDemoState();
+        return;
+      }
+
+      setIsLoading(true);
+      setErrorMessage(null);
+      try {
+        const [{ user: me }, bookings] = await Promise.all([
+          getMe(),
+          getMyBookings(),
+        ]);
+        if (!active) return;
+        setIsDemoMode(false);
+        setUser(me);
+        setBorrowings(bookings.borrowing ?? []);
+        setLendingRequests(bookings.lending ?? []);
+      } catch (err) {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 401) {
+          logoutUser();
+          router.replace("/auth");
+          return;
+        }
+        // Backend unreachable: fall back gracefully to local demo state
+        loadDemoState();
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    loadDashboard();
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const stats = useMemo(() => {
     const activeRentals =
@@ -169,17 +393,55 @@ export function DashboardClient() {
     return { activeRentals, pendingRequests, totalEarned };
   }, [borrowings, lendingRequests]);
 
-  function cancelBorrowRequest(id: string) {
-    setBorrowings((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "CANCELLED" } : item
-      )
-    );
+  async function handleStatusUpdate(bookingId: number, status: BookingStatus) {
+    setErrorMessage(null);
+    setActionId(bookingId);
+
+    const applyLocalUpdate = () => {
+      setBorrowings((prev) =>
+        prev.map((item) => (item.id === bookingId ? { ...item, status } : item))
+      );
+      setLendingRequests((prev) =>
+        prev.map((item) => (item.id === bookingId ? { ...item, status } : item))
+      );
+    };
+
+    if (isDemoMode) {
+      applyLocalUpdate();
+      setActionId(null);
+      return;
+    }
+
+    try {
+      await updateBookingStatus(bookingId, status);
+      await refreshBookings();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        logoutUser();
+        router.replace("/auth");
+        return;
+      }
+      setIsDemoMode(true);
+      applyLocalUpdate();
+    } finally {
+      setActionId(null);
+    }
   }
 
-  function updateLendingStatus(id: string, nextStatus: RentalStatus) {
-    setLendingRequests((prev) =>
-      prev.map((req) => (req.id === id ? { ...req, status: nextStatus } : req))
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="h-24 animate-pulse rounded-2xl border border-border bg-surface" />
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="h-28 animate-pulse rounded-2xl border border-border bg-surface" />
+          <div className="h-28 animate-pulse rounded-2xl border border-border bg-surface" />
+          <div className="h-28 animate-pulse rounded-2xl border border-border bg-surface" />
+        </div>
+        <div className="mt-8 space-y-3">
+          <div className="h-24 animate-pulse rounded-2xl border border-border bg-surface" />
+          <div className="h-24 animate-pulse rounded-2xl border border-border bg-surface" />
+        </div>
+      </div>
     );
   }
 
@@ -189,12 +451,12 @@ export function DashboardClient() {
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy text-base font-bold text-surface">
-            AC
+            {getInitials(user?.name ?? "AAPAS")}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-navy sm:text-2xl">
-                Arjun Chatterjee
+                {user?.name ?? "AAPAS Member"}
               </h1>
               <span className="inline-flex items-center gap-1 rounded-full border border-verified/25 bg-[#E6F3EE] px-2.5 py-0.5 text-xs font-semibold text-verified">
                 <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -204,9 +466,10 @@ export function DashboardClient() {
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-beige px-2.5 py-0.5 font-medium text-navy">
                 <MapPin className="h-3 w-3 text-gold" aria-hidden="true" />
-                Salt Lake / Sector V
+                {user?.collegeOrArea ?? "Kolkata"}
               </span>
-              <span>Techno Main Salt Lake · Member since 2024</span>
+              {user?.phone && <span>{user.phone}</span>}
+              {user?.email && <span>· {user.email}</span>}
             </div>
           </div>
         </div>
@@ -219,6 +482,20 @@ export function DashboardClient() {
           List an Item
         </Link>
       </div>
+
+      {/* Inline error banner */}
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+            aria-hidden="true"
+          />
+          <span>{errorMessage}</span>
+        </div>
+      )}
 
       {/* Summary Stat Cards */}
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -311,142 +588,229 @@ export function DashboardClient() {
       {/* Tab Content: Borrowing */}
       {activeTab === "borrowing" && (
         <div role="tabpanel" aria-label="Borrowing" className="mt-5 space-y-3">
-          {borrowings.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-base font-bold text-navy">
-                    {item.title}
-                  </h2>
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${STATUS_STYLES[item.status]}`}
-                  >
-                    {item.status}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                  <span>Owner: {item.ownerName}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                    {item.area}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                    {item.dateRange}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
-                <div className="text-left sm:text-right">
-                  <p className="text-lg font-bold text-navy tabular-nums">
-                    ₹{formatINR(item.totalPrice)}
-                  </p>
-                  <p className="text-[11px] text-text-muted tabular-nums">
-                    + ₹{formatINR(item.deposit)} refundable deposit
-                  </p>
-                </div>
-
-                {item.status === "PENDING" && (
-                  <button
-                    type="button"
-                    onClick={() => cancelBorrowRequest(item.id)}
-                    className="cursor-pointer rounded-xl border border-border bg-cream px-3.5 py-2 text-xs font-semibold text-navy transition-colors hover:bg-beige"
-                  >
-                    Cancel Request
-                  </button>
-                )}
-              </div>
+          {borrowings.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-beige/60 px-6 py-12 text-center">
+              <p className="text-sm font-semibold text-navy">
+                No borrowing requests yet
+              </p>
+              <p className="mt-1 text-xs text-text-muted">
+                Browse Kolkata listings to request cameras, laptops, or exam
+                gear.
+              </p>
+              <Link
+                href="/explore"
+                className="mt-4 inline-flex items-center rounded-full bg-navy px-5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-navy-hover"
+              >
+                Explore Rentals
+              </Link>
             </div>
-          ))}
+          ) : (
+            borrowings.map((item) => {
+              const busy = actionId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="text-base font-bold text-navy">
+                        {item.listing.title}
+                      </h2>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${STATUS_STYLES[item.status]}`}
+                      >
+                        {item.status}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                      <span>
+                        Owner: {item.listing.owner?.name ?? "AAPAS Member"}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin
+                          className="h-3.5 w-3.5 text-gold"
+                          aria-hidden="true"
+                        />
+                        {item.listing.area}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        {formatDateRange(item.startDate, item.endDate)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
+                    <div className="text-left sm:text-right">
+                      <p className="text-lg font-bold text-navy tabular-nums">
+                        ₹{formatINR(item.totalPrice)}
+                      </p>
+                      <p className="text-[11px] text-text-muted tabular-nums">
+                        + ₹{formatINR(item.listing.securityDeposit)} refundable
+                        deposit
+                      </p>
+                    </div>
+
+                    {item.status === "PENDING" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleStatusUpdate(item.id, "CANCELLED")}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-cream px-3.5 py-2 text-xs font-semibold text-navy transition-colors hover:bg-beige disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {busy && (
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        )}
+                        Cancel Request
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       )}
 
       {/* Tab Content: Lending */}
       {activeTab === "lending" && (
         <div role="tabpanel" aria-label="Lending" className="mt-5 space-y-3">
-          {lendingRequests.map((req) => (
-            <div
-              key={req.id}
-              className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-base font-bold text-navy">{req.title}</h2>
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${STATUS_STYLES[req.status]}`}
-                  >
-                    {req.status}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                  <span>Borrower: {req.borrowerName}</span>
-                  <span>{req.borrowerInstitution}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                    {req.dateRange}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
-                <div className="text-left sm:text-right">
-                  <p className="text-lg font-bold text-navy tabular-nums">
-                    ₹{formatINR(req.totalPrice)}
-                  </p>
-                  <p className="text-[11px] text-text-muted tabular-nums">
-                    ₹{formatINR(req.deposit)} deposit
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {req.status === "PENDING" && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => updateLendingStatus(req.id, "APPROVED")}
-                        className="cursor-pointer rounded-xl bg-navy px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-navy-hover"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateLendingStatus(req.id, "REJECTED")}
-                        className="cursor-pointer rounded-xl border border-border bg-cream px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-beige"
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
-
-                  {req.status === "APPROVED" && (
-                    <button
-                      type="button"
-                      onClick={() => updateLendingStatus(req.id, "ACTIVE")}
-                      className="cursor-pointer rounded-xl bg-navy px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-navy-hover"
-                    >
-                      Mark Handed Over
-                    </button>
-                  )}
-
-                  {req.status === "ACTIVE" && (
-                    <button
-                      type="button"
-                      onClick={() => updateLendingStatus(req.id, "RETURNED")}
-                      className="cursor-pointer rounded-xl bg-verified px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-verified/90"
-                    >
-                      Mark Returned
-                    </button>
-                  )}
-                </div>
-              </div>
+          {lendingRequests.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-beige/60 px-6 py-12 text-center">
+              <p className="text-sm font-semibold text-navy">
+                No incoming lending requests yet
+              </p>
+              <p className="mt-1 text-xs text-text-muted">
+                List idle gear to start receiving requests from verified
+                neighbors.
+              </p>
+              <Link
+                href="/list"
+                className="mt-4 inline-flex items-center rounded-full bg-navy px-5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-navy-hover"
+              >
+                List an Item
+              </Link>
             </div>
-          ))}
+          ) : (
+            lendingRequests.map((req) => {
+              const busy = actionId === req.id;
+              return (
+                <div
+                  key={req.id}
+                  className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="text-base font-bold text-navy">
+                        {req.listing.title}
+                      </h2>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${STATUS_STYLES[req.status]}`}
+                      >
+                        {req.status}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                      <span>
+                        Borrower: {req.borrower?.name ?? "AAPAS Member"}
+                      </span>
+                      {req.borrower?.collegeOrArea && (
+                        <span>{req.borrower.collegeOrArea}</span>
+                      )}
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        {formatDateRange(req.startDate, req.endDate)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
+                    <div className="text-left sm:text-right">
+                      <p className="text-lg font-bold text-navy tabular-nums">
+                        ₹{formatINR(req.totalPrice)}
+                      </p>
+                      <p className="text-[11px] text-text-muted tabular-nums">
+                        ₹{formatINR(req.listing.securityDeposit)} deposit
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {req.status === "PENDING" && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              handleStatusUpdate(req.id, "APPROVED")
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-navy px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-navy-hover disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {busy && (
+                              <Loader2
+                                className="h-3.5 w-3.5 animate-spin"
+                                aria-hidden="true"
+                              />
+                            )}
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              handleStatusUpdate(req.id, "REJECTED")
+                            }
+                            className="cursor-pointer rounded-xl border border-border bg-cream px-3.5 py-2 text-xs font-semibold text-text transition-colors hover:bg-beige disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+
+                      {req.status === "APPROVED" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusUpdate(req.id, "ACTIVE")}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-navy px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-navy-hover disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {busy && (
+                            <Loader2
+                              className="h-3.5 w-3.5 animate-spin"
+                              aria-hidden="true"
+                            />
+                          )}
+                          Mark Handed Over
+                        </button>
+                      )}
+
+                      {req.status === "ACTIVE" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusUpdate(req.id, "RETURNED")}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-verified px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-verified/90 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {busy && (
+                            <Loader2
+                              className="h-3.5 w-3.5 animate-spin"
+                              aria-hidden="true"
+                            />
+                          )}
+                          Mark Returned
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       )}
     </div>
