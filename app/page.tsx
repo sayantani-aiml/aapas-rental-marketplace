@@ -16,6 +16,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { Footer } from "@/components/Footer";
+import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { Navbar } from "@/components/Navbar";
 import { PopularListingsSection } from "@/components/PopularListingsSection";
 import { SearchBar } from "@/components/SearchBar";
@@ -237,8 +238,11 @@ export default function Home() {
         {/* 5 & 6. Popular Near You in Kolkata Grid */}
         <PopularListingsSection listings={MOCK_LISTINGS} />
 
-        {/* 7. Bottom Split Promo Row */}
-        <section className="mx-auto max-w-7xl px-4 pb-16 pt-2 sm:px-6 lg:px-8">
+        {/* 7. How It Works */}
+        <HowItWorksSection />
+
+        {/* 8. Bottom Split Promo Row */}
+        <section className="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left: Join Your Local Circle */}
             <div className="flex flex-col justify-between rounded-2xl border border-border bg-beige p-6 sm:p-8 lg:col-span-7">
