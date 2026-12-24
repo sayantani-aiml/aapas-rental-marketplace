@@ -21,7 +21,10 @@ export function Footer() {
   const year = 2026;
 
   return (
-    <footer className="mt-auto border-t border-border bg-beige text-text">
+    <footer
+      id="contact"
+      className="mt-auto scroll-mt-16 border-t border-border bg-beige text-text"
+    >
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: Brand */}
@@ -92,7 +95,25 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 text-xs text-text-muted sm:flex-row sm:items-center">
           <p>© {year} AAPAS. Peer-to-peer rentals built for Kolkata.</p>
-          <p>Verified neighbors · Clear deposits · Local pickup</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>Built by Team AAPAS</span>
+            <span aria-hidden="true">•</span>
+            <a
+              href="mailto:team@aapas-kolkata.demo"
+              className="font-medium text-navy underline-offset-4 hover:underline"
+            >
+              team@aapas-kolkata.demo
+            </a>
+            <span aria-hidden="true">•</span>
+            <a
+              href="https://github.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-navy underline-offset-4 hover:underline"
+            >
+              GitHub
+            </a>
+          </p>
         </div>
       </div>
     </footer>
