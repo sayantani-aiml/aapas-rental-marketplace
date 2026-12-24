@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 export default function AuthPage() {
   return (
-    <div className="flex min-h-full flex-col bg-cream text-text">
+    <div className="flex min-h-screen flex-col bg-cream text-text">
       <Navbar />
-      <main className="flex flex-1 items-center justify-center">
+      <main className="relative z-0 w-full flex-1">
         <AuthClient />
       </main>
       <Footer />

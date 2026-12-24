@@ -221,7 +221,7 @@ export function AuthClient() {
   const isForgotMode = mode === "forgot-email" || mode === "forgot-reset";
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-12 sm:px-6 sm:py-16">
+    <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-md flex-col justify-center px-4 py-12 sm:px-6">
       <div className="rounded-2xl border border-border bg-surface p-6 shadow-[0_12px_36px_-20px_rgba(27,42,74,0.14)] sm:p-8">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center">

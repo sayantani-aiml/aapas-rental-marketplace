@@ -26,9 +26,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${inter.variable} h-full scroll-smooth antialiased`}
+      className={`${plusJakartaSans.variable} ${inter.variable} min-h-full scroll-smooth scroll-pt-16 antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-cream text-text font-sans">
+      <body className="min-h-screen flex flex-col bg-cream text-text font-sans">
         {children}
       </body>
     </html>
