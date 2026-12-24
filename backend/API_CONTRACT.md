@@ -120,6 +120,67 @@ Base URL (local): `http://localhost:5000`
 
 ---
 
+### `POST /api/auth/forgot-password`
+Generates a secure 6-digit OTP (15-minute expiry), saves it on `User.resetOtp` / `User.resetOtpExpires` (with an automatic in-memory fallback map if DB columns are not migrated yet), and sends the branded **Password Reset** email asynchronously. Always returns a safe `200` message so account existence is never leaked.
+
+- **Auth**: None
+- **Request Body**:
+  ```json
+  {
+    "email": "arjun@example.com"
+  }
+  ```
+- **Success (`200`)**:
+  ```json
+  {
+    "message": "If an account exists with that email, we have sent a 6-digit verification code."
+  }
+  ```
+- **Errors**:
+  - `400` Missing or invalid `email`
+
+---
+
+### `POST /api/auth/reset-password`
+Validates the 6-digit OTP and its 15-minute expiry (using constant-time comparison), hashes `newPassword` with bcrypt, clears the OTP, and dispatches a **Password Changed** confirmation email asynchronously.
+
+- **Auth**: None
+- **Request Body**:
+  ```json
+  {
+    "email": "arjun@example.com",
+    "otp": "482910",
+    "newPassword": "newpassword123"
+  }
+  ```
+- **Success (`200`)**:
+  ```json
+  {
+    "message": "Password reset successfully. You can now sign in with your new password."
+  }
+  ```
+- **Errors**:
+  - `400` Missing fields, invalid email, non-6-digit OTP, password shorter than 6 characters, or invalid/expired OTP
+
+---
+
+## Transactional Email Triggers
+
+All emails are sent non-blocking via `backend/src/services/emailService.js` using AAPAS-branded HTML templates (`backend/src/templates/emailTemplates.js`). When `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` are unset, the service automatically falls back to a Nodemailer Ethereal test inbox (logging the preview URL) or structured console output.
+
+| Trigger | Template | Recipients |
+| --- | --- | --- |
+| `POST /api/auth/register` (`201`) | Welcome Email | Newly registered user |
+| `POST /api/auth/login` (`200`) | Login Security Alert | Signed-in user |
+| `POST /api/auth/forgot-password` (`200`) | 6-Digit OTP Password Reset | Matching user (if exists) |
+| `POST /api/auth/reset-password` (`200`) | Password Changed Confirmation | User whose password changed |
+| `POST /api/bookings` (`201`) | New Booking Request / Pending Confirmation | Listing owner & borrower |
+| `PATCH /api/bookings/:id/status` (`200`) | Booking Status Update (`APPROVED`, `REJECTED`, `CANCELLED`, `ACTIVE`, `RETURNED`) | Listing owner & borrower |
+
+> Contact phone numbers are included inside booking notification emails only once a booking reaches `APPROVED`, `ACTIVE`, or `RETURNED`.
+
+---
+
 ## Listings (`/api/listings`)
 
 ### `GET /api/listings`
