@@ -18,7 +18,7 @@ const SUPPORT_LINKS = [
 ];
 
 export function Footer() {
-  const year = new Date().getFullYear();
+  const year = 2026;
 
   return (
     <footer
