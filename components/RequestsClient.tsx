@@ -14,14 +14,18 @@ import {
   Calendar,
   ChevronDown,
   ChevronUp,
+  Clock,
   ImagePlus,
   Link2,
+  Lock,
   MapPin,
   MessageSquarePlus,
   Plus,
   RotateCcw,
   SearchX,
   Send,
+  ShieldCheck,
+  Star,
   Tag,
   X,
 } from "lucide-react";
@@ -243,6 +247,37 @@ function formatINR(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+interface SelectedMember {
+  name: string;
+  area: string;
+  verified: boolean;
+}
+
+function hashMemberName(name: string): number {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+function getMemberTrustStats(name: string, activityCount: number) {
+  const hash = hashMemberName(name);
+  const averageRating = (4.6 + (hash % 5) * 0.1).toFixed(1);
+  const completedRentals = Math.max(activityCount * 3, 4) + (hash % 7);
+  const onTimeRates = [96, 97, 98, 99, 100];
+  const onTimeRate = `${onTimeRates[hash % onTimeRates.length]}%`;
+  const responseTimes = ["< 30 min", "< 1 hr", "< 2 hrs"];
+  const responseTime = responseTimes[hash % responseTimes.length];
+
+  return {
+    averageRating,
+    completedRentals,
+    onTimeRate,
+    responseTime,
+  };
 }
 
 interface ReplyComposerProps {
@@ -521,6 +556,9 @@ export function RequestsClient() {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({
     "req-seed-lamp": true,
   });
+  const [selectedMember, setSelectedMember] = useState<SelectedMember | null>(
+    null
+  );
 
   // Post a Request modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -550,6 +588,57 @@ export function RequestsClient() {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [modalOpen]);
+
+  useEffect(() => {
+    if (!selectedMember) return;
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setSelectedMember(null);
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedMember]);
+
+  const memberProfile = useMemo(() => {
+    if (!selectedMember) return null;
+    const postedRequests = requests.filter(
+      (req) => req.requesterName === selectedMember.name
+    );
+    const openRequestsCount = postedRequests.filter(
+      (req) => req.replies.length === 0
+    ).length;
+    const postedOffers: Array<{ requestTitle: string; offeredRate: number }> = [];
+    for (const req of requests) {
+      for (const reply of req.replies) {
+        if (reply.authorName === selectedMember.name) {
+          postedOffers.push({
+            requestTitle: req.title,
+            offeredRate: reply.offeredRate,
+          });
+        }
+      }
+    }
+    return {
+      ...selectedMember,
+      initials: getInitials(selectedMember.name),
+      stats: getMemberTrustStats(
+        selectedMember.name,
+        postedRequests.length + postedOffers.length
+      ),
+      postedRequests,
+      openRequestsCount,
+      postedOffers,
+    };
+  }, [requests, selectedMember]);
 
   const stats = useMemo(() => {
     const total = requests.length;
@@ -849,7 +938,19 @@ export function RequestsClient() {
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1B2A4A] text-[10px] font-bold text-[#FAF6F0]">
                         {getInitials(req.requesterName)}
                       </span>
-                      {req.requesterName}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedMember({
+                            name: req.requesterName,
+                            area: req.area,
+                            verified: req.requesterVerified,
+                          })
+                        }
+                        className="cursor-pointer text-left transition-colors hover:text-[#1B2A4A] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A4A]"
+                      >
+                        {req.requesterName}
+                      </button>
                       {req.requesterVerified && (
                         <BadgeCheck
                           className="h-3.5 w-3.5 text-[#2A7B5F]"
@@ -939,9 +1040,19 @@ export function RequestsClient() {
                                 </div>
                                 <div>
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="text-sm font-semibold text-[#1B2A4A]">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setSelectedMember({
+                                          name: reply.authorName,
+                                          area: reply.authorArea,
+                                          verified: reply.verified,
+                                        })
+                                      }
+                                      className="cursor-pointer text-left text-sm font-semibold text-[#1B2A4A] transition-colors hover:text-[#1B2A4A] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A4A]"
+                                    >
                                       {reply.authorName}
-                                    </span>
+                                    </button>
                                     {reply.verified && (
                                       <span className="inline-flex items-center gap-0.5 rounded-full border border-[#2A7B5F]/25 bg-[#2A7B5F]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2A7B5F]">
                                         <BadgeCheck
@@ -1196,6 +1307,205 @@ export function RequestsClient() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Member Profile Modal */}
+      {memberProfile && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B2A4A]/55 p-4 backdrop-blur-[2px]"
+          onClick={() => setSelectedMember(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="requests-member-profile-title"
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#E2D9CC] bg-[#FAF6F0] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="border-b border-[#E2D9CC] bg-[#F0E8DC]/60 px-6 py-5">
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C9963E]">
+                  Member Profile
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMember(null)}
+                  aria-label="Close member profile"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#E2D9CC] bg-white text-[#1B2A4A] transition-colors hover:bg-[#F0E8DC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A4A]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#1B2A4A] text-lg font-bold tracking-tight text-[#FAF6F0]">
+                  {memberProfile.initials}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2
+                      id="requests-member-profile-title"
+                      className="truncate text-xl font-bold text-[#1B2A4A]"
+                    >
+                      {memberProfile.name}
+                    </h2>
+                    {memberProfile.verified && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#2A7B5F]/25 bg-[#2A7B5F]/10 px-2.5 py-0.5 text-xs font-semibold text-[#2A7B5F]">
+                        <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        Verified Student
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-[#626875]">
+                    <MapPin
+                      className="h-3.5 w-3.5 shrink-0 text-[#C9963E]"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
+                      {memberProfile.area || "Kolkata"}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+              {/* Credibility & Trust Stats */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-[#E2D9CC] bg-white p-3 text-center">
+                  <p className="inline-flex items-center justify-center gap-1 text-lg font-bold text-[#1B2A4A] tabular-nums">
+                    {memberProfile.stats.averageRating}
+                    <Star
+                      className="h-4 w-4 fill-[#C9963E] text-[#C9963E]"
+                      aria-hidden="true"
+                    />
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-[#626875]">
+                    Rating
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#E2D9CC] bg-white p-3 text-center">
+                  <p className="text-lg font-bold text-[#1B2A4A] tabular-nums">
+                    {memberProfile.stats.completedRentals}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-[#626875]">
+                    Completed Rentals
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#E2D9CC] bg-white p-3 text-center">
+                  <p className="inline-flex items-center justify-center gap-1 text-lg font-bold text-[#2A7B5F] tabular-nums">
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    {memberProfile.stats.onTimeRate}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-[#626875]">
+                    On-Time Return
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#E2D9CC] bg-white p-3 text-center">
+                  <p className="inline-flex items-center justify-center gap-1 text-lg font-bold text-[#1B2A4A] tabular-nums">
+                    <Clock
+                      className="h-4 w-4 text-[#C9963E]"
+                      aria-hidden="true"
+                    />
+                    {memberProfile.stats.responseTime}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-[#626875]">
+                    Response Time
+                  </p>
+                </div>
+              </div>
+
+              {/* Privacy Note Box */}
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#E2D9CC] bg-[#F0E8DC] px-4 py-3 text-xs leading-relaxed text-[#1B2A4A]">
+                <Lock
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#1B2A4A]"
+                  aria-hidden="true"
+                />
+                <p>
+                  Phone number is hidden until a booking is approved for safety.
+                </p>
+              </div>
+
+              {/* Activity Summary on Needs Board */}
+              <div className="rounded-xl border border-[#E2D9CC] bg-white p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1B2A4A]">
+                  Activity on Needs Board
+                </h3>
+                <div className="mt-3 grid grid-cols-3 gap-2.5">
+                  <div className="rounded-lg border border-[#E2D9CC]/80 bg-[#FAF6F0] px-3 py-2.5 text-center">
+                    <p className="text-base font-bold text-[#1B2A4A] tabular-nums">
+                      {memberProfile.postedRequests.length}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#626875]">
+                      Requests Posted
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-[#E2D9CC]/80 bg-[#FAF6F0] px-3 py-2.5 text-center">
+                    <p className="text-base font-bold text-[#C9963E] tabular-nums">
+                      {memberProfile.openRequestsCount}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#626875]">
+                      Open Requests
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-[#E2D9CC]/80 bg-[#FAF6F0] px-3 py-2.5 text-center">
+                    <p className="text-base font-bold text-[#2A7B5F] tabular-nums">
+                      {memberProfile.postedOffers.length}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#626875]">
+                      Offers Posted
+                    </p>
+                  </div>
+                </div>
+
+                {(memberProfile.postedRequests.length > 0 ||
+                  memberProfile.postedOffers.length > 0) && (
+                  <div className="mt-3 space-y-1.5 border-t border-[#E2D9CC]/70 pt-3 text-xs text-[#626875]">
+                    {memberProfile.postedRequests.map((req) => (
+                      <p key={req.id} className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-[#1B2A4A]">
+                          Requested: {req.title}
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          Max ₹{formatINR(req.maxBudget)}/day
+                        </span>
+                      </p>
+                    ))}
+                    {memberProfile.postedOffers.map((offer, idx) => (
+                      <p
+                        key={`${offer.requestTitle}-${idx}`}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="truncate font-medium text-[#2A7B5F]">
+                          Offered on: {offer.requestTitle}
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          ₹{formatINR(offer.offeredRate)}/day
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-end border-t border-[#E2D9CC] bg-[#F0E8DC]/60 px-6 py-3.5">
+              <button
+                type="button"
+                onClick={() => setSelectedMember(null)}
+                className="cursor-pointer rounded-xl border border-[#E2D9CC] bg-white px-4 py-2 text-sm font-semibold text-[#1B2A4A] transition-colors hover:bg-[#F0E8DC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A4A]"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
