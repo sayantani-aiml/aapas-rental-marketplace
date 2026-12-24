@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   BadgeCheck,
@@ -32,6 +34,7 @@ export interface ListingCardData {
 
 interface ListingCardProps {
   listing: ListingCardData;
+  onOwnerClick?: (ownerName: string) => void;
 }
 
 interface CategoryVisual {
@@ -123,7 +126,7 @@ function formatINR(amount: number): string {
   }).format(amount);
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
+export function ListingCard({ listing, onOwnerClick }: ListingCardProps) {
   const visual = getCategoryVisual(listing.category);
   const Icon = visual.icon;
   const rating = listing.owner.rating;
@@ -194,7 +197,16 @@ export function ListingCard({ listing }: ListingCardProps) {
           {/* Owner row */}
           <div className="mt-3 flex items-center justify-between border-t border-border/80 pt-3 text-xs">
             <span className="inline-flex min-w-0 items-center gap-1 font-medium text-text">
-              <span className="truncate">{listing.owner.name}</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOwnerClick?.(listing.owner.name);
+                }}
+                className="truncate text-left transition-colors hover:text-[#1B2A4A] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A4A]"
+              >
+                {listing.owner.name}
+              </button>
               {isVerified && (
                 <BadgeCheck
                   className="h-3.5 w-3.5 shrink-0 text-verified"
