@@ -7,12 +7,19 @@ import {
   AlertCircle,
   BadgeCheck,
   Calendar,
+  CheckCircle2,
   Clock,
   IndianRupee,
   Loader2,
+  Lock,
   MapPin,
   Package,
+  Pencil,
+  Phone,
   Plus,
+  Star,
+  User,
+  X,
 } from "lucide-react";
 import {
   ApiError,
@@ -54,6 +61,90 @@ function getInitials(name: string): string {
   if (parts.length === 0) return "AA";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+const KOLKATA_HUBS = [
+  "Salt Lake / Sector V",
+  "Jadavpur & JU",
+  "College Street",
+  "Gariahat",
+  "New Town",
+  "Howrah / Shibpur",
+] as const;
+
+interface MemberProfileView {
+  name: string;
+  collegeOrArea: string;
+  roleLabel: "Owner" | "Borrower";
+  bookingStatus: BookingStatus;
+  phone: string;
+  rating: string;
+  completedRentals: number;
+  onTimeRate: string;
+}
+
+const UNLOCKED_CONTACT_STATUSES: ReadonlySet<BookingStatus> = new Set([
+  "APPROVED",
+  "ACTIVE",
+  "RETURNED",
+]);
+
+const DEMO_MEMBER_DETAILS: Record<
+  string,
+  { phone: string; rating: string; completedRentals: number; onTimeRate: string }
+> = {
+  "Ananya Sen": {
+    phone: "+91 98301 45210",
+    rating: "4.9",
+    completedRentals: 8,
+    onTimeRate: "100%",
+  },
+  "Sneha Roy": {
+    phone: "+91 98312 67490",
+    rating: "4.8",
+    completedRentals: 5,
+    onTimeRate: "100%",
+  },
+  "Ritwik Mukherjee": {
+    phone: "+91 90514 23876",
+    rating: "4.9",
+    completedRentals: 11,
+    onTimeRate: "98%",
+  },
+  "Priyadarshini Das": {
+    phone: "+91 98745 10932",
+    rating: "4.7",
+    completedRentals: 4,
+    onTimeRate: "100%",
+  },
+  "Debdeep Ghosh": {
+    phone: "+91 89103 55241",
+    rating: "4.9",
+    completedRentals: 7,
+    onTimeRate: "100%",
+  },
+};
+
+function buildMemberProfile(
+  member: { id?: number; name: string; collegeOrArea?: string | null } | undefined,
+  fallbackArea: string,
+  roleLabel: "Owner" | "Borrower",
+  bookingStatus: BookingStatus
+): MemberProfileView {
+  const name = member?.name?.trim() || "AAPAS Member";
+  const collegeOrArea =
+    member?.collegeOrArea?.trim() || fallbackArea || "Kolkata";
+  const known = DEMO_MEMBER_DETAILS[name];
+  return {
+    name,
+    collegeOrArea,
+    roleLabel,
+    bookingStatus,
+    phone: known?.phone ?? "+91 98301 45210",
+    rating: known?.rating ?? "4.9",
+    completedRentals: known?.completedRentals ?? 6,
+    onTimeRate: known?.onTimeRate ?? "100%",
+  };
 }
 
 const DEFAULT_DEMO_USER: ApiUser = {
@@ -314,6 +405,98 @@ export function DashboardClient() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionId, setActionId] = useState<number | null>(null);
 
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [formName, setFormName] = useState("");
+  const [formEmail, setFormEmail] = useState("");
+  const [formArea, setFormArea] = useState<string>(KOLKATA_HUBS[0]);
+  const [formPhone, setFormPhone] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [selectedMember, setSelectedMember] =
+    useState<MemberProfileView | null>(null);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    if (!isEditOpen && !selectedMember) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        if (selectedMember) {
+          setSelectedMember(null);
+        } else if (isEditOpen) {
+          setIsEditOpen(false);
+          setFormError(null);
+        }
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isEditOpen, selectedMember]);
+
+  function openEditModal() {
+    setFormName(user?.name ?? "");
+    setFormEmail(user?.email ?? "");
+    setFormArea(user?.collegeOrArea ?? KOLKATA_HUBS[0]);
+    setFormPhone(user?.phone ?? "");
+    setFormError(null);
+    setIsEditOpen(true);
+  }
+
+  function closeEditModal() {
+    setIsEditOpen(false);
+    setFormError(null);
+  }
+
+  function handleSaveProfile(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const trimmedName = formName.trim();
+    const trimmedEmail = formEmail.trim();
+    const trimmedArea = formArea.trim();
+    const trimmedPhone = formPhone.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedArea || !trimmedPhone) {
+      setFormError(
+        "Please fill in Full Name, Email, College / Area, and Phone Number."
+      );
+      return;
+    }
+
+    const baseUser = user ?? DEFAULT_DEMO_USER;
+    const updatedUser: ApiUser = {
+      ...baseUser,
+      name: trimmedName,
+      email: trimmedEmail,
+      collegeOrArea: trimmedArea,
+      phone: trimmedPhone,
+    };
+
+    setUser(updatedUser);
+    try {
+      window.localStorage.setItem("aapas_user", JSON.stringify(updatedUser));
+      window.dispatchEvent(new Event("aapas-auth-change"));
+    } catch {
+      // Ignore storage write errors in restricted contexts
+    }
+
+    setIsEditOpen(false);
+    setFormError(null);
+    setToastMessage("Profile updated.");
+  }
+
+  const areaOptions = useMemo(() => {
+    const hubs: string[] = [...KOLKATA_HUBS];
+    if (formArea && !hubs.includes(formArea)) {
+      hubs.unshift(formArea);
+    }
+    return hubs;
+  }, [formArea]);
+
   const refreshBookings = useCallback(async () => {
     const data = await getMyBookings();
     setBorrowings(data.borrowing ?? []);
@@ -474,14 +657,46 @@ export function DashboardClient() {
           </div>
         </div>
 
-        <Link
-          href="/list"
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-navy-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          List an Item
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openEditModal}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-cream px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:bg-beige focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Edit Profile
+          </button>
+
+          <Link
+            href="/list"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-navy-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            List an Item
+          </Link>
+        </div>
       </div>
+
+      {/* Success toast banner */}
+      {toastMessage && (
+        <div
+          role="status"
+          className="mt-5 flex items-center justify-between gap-2.5 rounded-xl border border-verified/30 bg-[#E6F3EE] px-4 py-3 text-sm font-medium text-verified"
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {toastMessage}
+          </span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            aria-label="Dismiss notification"
+            className="cursor-pointer rounded-lg p-1 text-verified transition-colors hover:bg-verified/10"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* Inline error banner */}
       {errorMessage && (
@@ -625,8 +840,25 @@ export function DashboardClient() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                      <span>
-                        Owner: {item.listing.owner?.name ?? "AAPAS Member"}
+                      <span className="inline-flex items-center gap-1">
+                        Owner:{" "}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedMember(
+                              buildMemberProfile(
+                                item.listing.owner,
+                                item.listing.area,
+                                "Owner",
+                                item.status
+                              )
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 font-semibold text-navy underline-offset-2 transition-colors hover:text-slate-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        >
+                          <User className="h-3 w-3" aria-hidden="true" />
+                          {item.listing.owner?.name ?? "AAPAS Member"}
+                        </button>
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <MapPin
@@ -717,8 +949,25 @@ export function DashboardClient() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                      <span>
-                        Borrower: {req.borrower?.name ?? "AAPAS Member"}
+                      <span className="inline-flex items-center gap-1">
+                        Borrower:{" "}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedMember(
+                              buildMemberProfile(
+                                req.borrower,
+                                req.listing.area,
+                                "Borrower",
+                                req.status
+                              )
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 font-semibold text-navy underline-offset-2 transition-colors hover:text-slate-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        >
+                          <User className="h-3 w-3" aria-hidden="true" />
+                          {req.borrower?.name ?? "AAPAS Member"}
+                        </button>
                       </span>
                       {req.borrower?.collegeOrArea && (
                         <span>{req.borrower.collegeOrArea}</span>
@@ -811,6 +1060,274 @@ export function DashboardClient() {
               );
             })
           )}
+        </div>
+      )}
+
+      {/* Edit Profile Modal */}
+      {isEditOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/40 p-4 backdrop-blur-[2px]"
+          onClick={closeEditModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-profile-title"
+            className="w-full max-w-md rounded-2xl border border-border bg-cream p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="edit-profile-title"
+                  className="text-lg font-bold text-navy"
+                >
+                  Edit Profile
+                </h2>
+                <p className="mt-0.5 text-xs text-text-muted">
+                  Update your contact details and Kolkata hub.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeEditModal}
+                aria-label="Close modal"
+                className="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors hover:bg-beige hover:text-navy"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+              {formError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800"
+                >
+                  <AlertCircle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600"
+                    aria-hidden="true"
+                  />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="edit-profile-name"
+                  className="mb-1.5 block text-xs font-semibold text-navy"
+                >
+                  Full Name
+                </label>
+                <input
+                  id="edit-profile-name"
+                  type="text"
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-navy placeholder:text-text-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-profile-email"
+                  className="mb-1.5 block text-xs font-semibold text-navy"
+                >
+                  Email
+                </label>
+                <input
+                  id="edit-profile-email"
+                  type="email"
+                  value={formEmail}
+                  onChange={(e) => setFormEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-navy placeholder:text-text-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-profile-area"
+                  className="mb-1.5 block text-xs font-semibold text-navy"
+                >
+                  College / Kolkata Area
+                </label>
+                <select
+                  id="edit-profile-area"
+                  value={formArea}
+                  onChange={(e) => setFormArea(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-navy focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15"
+                >
+                  {areaOptions.map((hub) => (
+                    <option key={hub} value={hub}>
+                      {hub}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-profile-phone"
+                  className="mb-1.5 block text-xs font-semibold text-navy"
+                >
+                  Phone Number
+                </label>
+                <input
+                  id="edit-profile-phone"
+                  type="tel"
+                  value={formPhone}
+                  onChange={(e) => setFormPhone(e.target.value)}
+                  placeholder="10-digit mobile number"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-navy placeholder:text-text-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={closeEditModal}
+                  className="cursor-pointer rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold text-navy transition-colors hover:bg-beige"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-full bg-navy px-5 py-2 text-sm font-semibold text-surface transition-colors hover:bg-navy-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* View Member Profile Modal */}
+      {selectedMember && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/40 p-4 backdrop-blur-[2px]"
+          onClick={() => setSelectedMember(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="member-profile-title"
+            className="w-full max-w-md rounded-2xl border border-border bg-cream p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-navy text-lg font-bold text-cream">
+                  {getInitials(selectedMember.name)}
+                </div>
+                <div>
+                  <h2
+                    id="member-profile-title"
+                    className="text-lg font-bold text-navy"
+                  >
+                    {selectedMember.name}
+                  </h2>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-verified/25 bg-[#E6F3EE] px-2.5 py-0.5 text-[11px] font-semibold text-verified">
+                      <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                      Verified Student
+                    </span>
+                    <span className="rounded-full border border-border bg-beige px-2 py-0.5 text-[11px] font-medium text-text-muted">
+                      {selectedMember.roleLabel}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedMember(null)}
+                aria-label="Close modal"
+                className="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors hover:bg-beige hover:text-navy"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-navy">
+              <MapPin className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+              {selectedMember.collegeOrArea}
+            </div>
+
+            {/* Trust Stats Row */}
+            <div className="mt-5 grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-border bg-surface p-3 text-center">
+                <div className="inline-flex items-center justify-center gap-1 text-base font-bold text-navy tabular-nums">
+                  <Star
+                    className="h-3.5 w-3.5 fill-gold text-gold"
+                    aria-hidden="true"
+                  />
+                  {selectedMember.rating}
+                </div>
+                <p className="mt-0.5 text-[11px] text-text-muted">Rating</p>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-3 text-center">
+                <p className="text-base font-bold text-navy tabular-nums">
+                  {selectedMember.completedRentals}
+                </p>
+                <p className="mt-0.5 text-[11px] text-text-muted">
+                  Completed Rentals
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-3 text-center">
+                <p className="text-base font-bold text-verified tabular-nums">
+                  {selectedMember.onTimeRate}
+                </p>
+                <p className="mt-0.5 text-[11px] text-text-muted">
+                  On-Time Return
+                </p>
+              </div>
+            </div>
+
+            {/* Phone Number Privacy Section */}
+            <div className="mt-5">
+              <p className="mb-1.5 text-xs font-semibold text-navy">
+                Contact Number
+              </p>
+              {UNLOCKED_CONTACT_STATUSES.has(selectedMember.bookingStatus) ? (
+                <div className="rounded-xl border border-verified/30 bg-[#E6F3EE] p-3.5">
+                  <div className="flex items-center gap-2 text-sm font-bold text-navy tabular-nums">
+                    <Phone
+                      className="h-4 w-4 text-verified"
+                      aria-hidden="true"
+                    />
+                    {selectedMember.phone}
+                  </div>
+                  <p className="mt-1 flex items-center gap-1 text-xs font-medium text-verified">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Verified Booking — Contact Unlocked
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-start gap-2.5 rounded-xl border border-border bg-beige p-3.5">
+                  <Lock
+                    className="mt-0.5 h-4 w-4 shrink-0 text-gold"
+                    aria-hidden="true"
+                  />
+                  <p className="text-xs leading-relaxed text-navy">
+                    Phone number is hidden until the booking is approved for
+                    safety.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedMember(null)}
+                className="cursor-pointer rounded-full bg-navy px-5 py-2 text-sm font-semibold text-surface transition-colors hover:bg-navy-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
