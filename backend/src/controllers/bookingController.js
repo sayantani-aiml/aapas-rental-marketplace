@@ -1,4 +1,5 @@
 const prisma = require('../lib/prisma');
+const { sendBookingNotificationEmail } = require('../services/emailService');
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
@@ -27,6 +28,89 @@ const USER_CONTACT_SELECT = {
   collegeOrArea: true,
   phone: true,
 };
+
+const USER_EMAIL_SELECT = {
+  ...USER_CONTACT_SELECT,
+  email: true,
+};
+
+function sanitizeBookingForResponse(booking) {
+  const { borrower, listing, ...rest } = booking;
+  const cleanBorrower = borrower
+    ? {
+        id: borrower.id,
+        name: borrower.name,
+        collegeOrArea: borrower.collegeOrArea,
+        phone: borrower.phone,
+      }
+    : undefined;
+  const cleanOwner = listing?.owner
+    ? {
+        id: listing.owner.id,
+        name: listing.owner.name,
+        collegeOrArea: listing.owner.collegeOrArea,
+        phone: listing.owner.phone,
+      }
+    : undefined;
+
+  return {
+    ...rest,
+    ...(listing
+      ? {
+          listing: {
+            ...listing,
+            ...(cleanOwner ? { owner: cleanOwner } : {}),
+          },
+        }
+      : {}),
+    ...(cleanBorrower ? { borrower: cleanBorrower } : {}),
+  };
+}
+
+function dispatchBookingEmails(booking, eventType) {
+  const owner = booking?.listing?.owner;
+  const borrower = booking?.borrower;
+  const listing = booking?.listing;
+  if (!listing) return;
+
+  const base = {
+    eventType,
+    listingTitle: listing.title,
+    area: listing.area,
+    startDate: booking.startDate,
+    endDate: booking.endDate,
+    dailyRate: listing.dailyRate,
+    totalPrice: booking.totalPrice,
+    securityDeposit: listing.securityDeposit,
+    status: booking.status,
+  };
+
+  setImmediate(() => {
+    if (owner?.email) {
+      sendBookingNotificationEmail(owner.email, {
+        ...base,
+        recipientName: owner.name,
+        recipientRole: 'owner',
+        counterpartyName: borrower?.name,
+        counterpartyPhone: borrower?.phone,
+      }).catch((err) => {
+        console.error('[Email] Owner booking notification failed:', err.message);
+      });
+    }
+
+    if (borrower?.email) {
+      sendBookingNotificationEmail(borrower.email, {
+        ...base,
+        recipientName: borrower.name,
+        recipientRole: 'borrower',
+        counterpartyName: owner?.name,
+        counterpartyPhone: owner?.phone,
+      }).catch((err) => {
+        console.error('[Email] Borrower booking notification failed:', err.message);
+      });
+    }
+  });
+}
 
 function parsePositiveInt(value) {
   if (typeof value === 'number') {
@@ -128,13 +212,15 @@ async function createBooking(req, res) {
       },
       include: {
         listing: {
-          include: { owner: { select: USER_CONTACT_SELECT } },
+          include: { owner: { select: USER_EMAIL_SELECT } },
         },
-        borrower: { select: USER_CONTACT_SELECT },
+        borrower: { select: USER_EMAIL_SELECT },
       },
     });
 
-    return res.status(201).json(booking);
+    dispatchBookingEmails(booking, 'CREATED');
+
+    return res.status(201).json(sanitizeBookingForResponse(booking));
   } catch (err) {
     console.error('Create booking error:', err);
     return res.status(500).json({ error: 'Internal server error' });
@@ -203,13 +289,15 @@ async function updateBookingStatus(req, res) {
       data: { status: nextStatus },
       include: {
         listing: {
-          include: { owner: { select: USER_CONTACT_SELECT } },
+          include: { owner: { select: USER_EMAIL_SELECT } },
         },
-        borrower: { select: USER_CONTACT_SELECT },
+        borrower: { select: USER_EMAIL_SELECT },
       },
     });
 
-    return res.status(200).json(updated);
+    dispatchBookingEmails(updated, 'STATUS_UPDATED');
+
+    return res.status(200).json(sanitizeBookingForResponse(updated));
   } catch (err) {
     console.error('Update booking status error:', err);
     return res.status(500).json({ error: 'Internal server error' });

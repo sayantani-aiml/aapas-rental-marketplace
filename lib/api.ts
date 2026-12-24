@@ -167,6 +167,28 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
   });
 }
 
+export interface MessageResponse {
+  message: string;
+}
+
+export async function forgotPassword(email: string): Promise<MessageResponse> {
+  return apiFetch<MessageResponse>("/api/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword(
+  email: string,
+  otp: string,
+  newPassword: string
+): Promise<MessageResponse> {
+  return apiFetch<MessageResponse>("/api/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, otp, newPassword }),
+  });
+}
+
 export async function getMe(): Promise<{ user: ApiUser }> {
   return apiFetch<{ user: ApiUser }>("/api/auth/me", {
     method: "GET",
