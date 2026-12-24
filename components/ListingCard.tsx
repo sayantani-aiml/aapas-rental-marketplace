@@ -1,15 +1,5 @@
 import Link from "next/link";
-import {
-  BadgeCheck,
-  Calculator,
-  Camera,
-  Laptop,
-  MapPin,
-  Projector,
-  Star,
-  Tent,
-  Wrench,
-} from "lucide-react";
+import { BadgeCheck, MapPin, Star } from "lucide-react";
 import type { Listing, ListingCategory } from "@/lib/mock-data";
 
 interface ListingCardProps {
@@ -19,46 +9,32 @@ interface ListingCardProps {
 const CATEGORY_VISUALS: Record<
   ListingCategory,
   {
-    icon: typeof Camera;
     bgClass: string;
-    iconClass: string;
     tagLabel: string;
   }
 > = {
   "Cameras & Optics": {
-    icon: Camera,
     bgClass: "bg-[#EAE3D7]",
-    iconClass: "text-navy",
     tagLabel: "Creator Pick",
   },
   "Laptops & Tech": {
-    icon: Laptop,
     bgClass: "bg-[#E5E9F0]",
-    iconClass: "text-slate-blue",
     tagLabel: "Student Essential",
   },
   "Academic Essentials": {
-    icon: Calculator,
     bgClass: "bg-[#EDE6DA]",
-    iconClass: "text-navy",
     tagLabel: "Student Essential",
   },
   "Outdoor & Travel": {
-    icon: Tent,
     bgClass: "bg-[#E2EBE6]",
-    iconClass: "text-verified",
     tagLabel: "Weekend Ready",
   },
   "Audio & Projection": {
-    icon: Projector,
     bgClass: "bg-[#E9E4DC]",
-    iconClass: "text-navy",
     tagLabel: "Society Favorite",
   },
   Accessories: {
-    icon: Wrench,
     bgClass: "bg-[#EFE7D8]",
-    iconClass: "text-slate-blue",
     tagLabel: "Student Essential",
   },
 };
@@ -71,23 +47,29 @@ function formatINR(amount: number): string {
 
 export function ListingCard({ listing }: ListingCardProps) {
   const visual = CATEGORY_VISUALS[listing.category];
-  const Icon = visual.icon;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-slate-blue/40">
-      {/* 4:3 Image Placeholder */}
+      {/* 4:3 Item Photo */}
       <div
-        className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden ${visual.bgClass}`}
+        className={`relative aspect-[4/3] w-full overflow-hidden ${visual.bgClass}`}
       >
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/70 bg-surface/80 transition-transform duration-200 group-hover:scale-105">
-          <Icon
-            className={`h-8 w-8 stroke-[1.75] ${visual.iconClass}`}
-            aria-hidden="true"
-          />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={listing.imageUrl}
+          alt={listing.title}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+
+        {/* Subtle legibility gradient for overlaid badges */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/25 via-transparent to-navy/10"
+        />
 
         {/* Corner Tag Pill */}
-        <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-border bg-cream/95 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-navy">
+        <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-border bg-cream/95 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-navy shadow-xs">
           {visual.tagLabel}
         </span>
 

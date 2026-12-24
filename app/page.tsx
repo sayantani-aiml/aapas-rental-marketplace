@@ -116,23 +116,29 @@ export default function Home() {
               <div className="mx-auto max-w-md lg:ml-auto lg:mr-0">
                 {/* Showcase Card */}
                 <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_40px_-20px_rgba(27,42,74,0.18)]">
-                  <div className="relative flex aspect-[4/3] items-center justify-center bg-[#EAE3D7] p-4">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE3D7]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={featuredListing.imageUrl}
+                      alt={featuredListing.title}
+                      className="h-full w-full object-cover"
+                    />
+
+                    {/* Subtle gradient for overlaid badge legibility */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/35 via-transparent to-navy/15"
+                    />
+
                     {/* Verified Owner Badge (inside card padding) */}
-                    <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-verified/25 bg-surface/95 px-3 py-1.5 text-xs font-semibold text-verified">
+                    <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-verified/25 bg-surface/95 px-3 py-1.5 text-xs font-semibold text-verified shadow-xs">
                       <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                       Verified Owner
                     </div>
 
-                    <div className="flex h-24 w-24 items-center justify-center rounded-3xl border border-border bg-surface/90">
-                      <Camera
-                        className="h-12 w-12 stroke-[1.6] text-navy"
-                        aria-hidden="true"
-                      />
-                    </div>
-
                     {/* Bottom row: Area pill + Price badge cleanly aligned inside padding */}
                     <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-cream/95 px-3 py-1.5 text-[11px] font-semibold text-navy">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-cream/95 px-3 py-1.5 text-[11px] font-semibold text-navy shadow-xs">
                         <MapPin
                           className="h-3 w-3 shrink-0 text-gold"
                           aria-hidden="true"
@@ -140,7 +146,7 @@ export default function Home() {
                         {featuredListing.area}
                       </span>
 
-                      <div className="rounded-xl bg-navy px-3 py-1.5 text-right text-surface">
+                      <div className="rounded-xl bg-navy/95 px-3 py-1.5 text-right text-surface shadow-xs">
                         <p className="text-[10px] font-medium leading-tight text-cream/80">
                           Weekend Rate
                         </p>

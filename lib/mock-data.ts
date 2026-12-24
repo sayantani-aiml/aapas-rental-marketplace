@@ -35,7 +35,17 @@ export interface Listing {
   available: boolean;
   owner: User;
   highlights: string[];
+  imageUrl: string;
 }
+
+export const LISTING_CATEGORIES: ListingCategory[] = [
+  "Cameras & Optics",
+  "Laptops & Tech",
+  "Academic Essentials",
+  "Outdoor & Travel",
+  "Audio & Projection",
+  "Accessories",
+];
 
 export const KOLKATA_AREAS: KolkataArea[] = [
   "Salt Lake / Sector V",
@@ -119,6 +129,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[0],
     highlights: ["28–70mm kit lens", "2 NP-FZ100 batteries", "64GB SanDisk Extreme"],
+    imageUrl:
+      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "lst-macbook-pro-14-m2",
@@ -133,6 +145,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[1],
     highlights: ["M2 Pro / 16GB / 512GB", "Original MagSafe charger", "Tomtoc sleeve"],
+    imageUrl:
+      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "lst-casio-fx-991ex",
@@ -147,6 +161,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[2],
     highlights: ["Exam-approved model", "Slide-on hard cover", "Fresh battery"],
+    imageUrl:
+      "https://images.unsplash.com/photo-1587145820266-a5951ee6f620?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "lst-quechua-tent-4p",
@@ -161,6 +177,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[3],
     highlights: ["Waterproof rainfly", "4-person spacious interior", "Compact carry bag"],
+    imageUrl:
+      "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "lst-epson-projector",
@@ -175,6 +193,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[4],
     highlights: ["Full-HD resolution", "HDMI + power cables", "Carry pouch & remote"],
+    imageUrl:
+      "https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "lst-dslr-tripod",
@@ -189,5 +209,7 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[5],
     highlights: ["Max height 65 inches", "Quick-release plate", "Includes phone clamp"],
+    imageUrl:
+      "https://images.unsplash.com/photo-1536245802005-4ac4ba836e84?auto=format&fit=crop&w=800&q=80",
   },
 ];
