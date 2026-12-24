@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { Footer } from "@/components/Footer";
-import { Navbar } from "@/components/Navbar";
 import { RequestsClient } from "@/components/RequestsClient";
 
 export const metadata: Metadata = {
@@ -10,13 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RequestsPage() {
-  return (
-    <div className="flex min-h-full flex-col bg-cream text-text">
-      <Navbar />
-      <main className="flex-1">
-        <RequestsClient />
-      </main>
-      <Footer />
-    </div>
-  );
+  return <RequestsClient />;
 }

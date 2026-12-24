@@ -15,9 +15,7 @@ import {
   Wallet,
   Wrench,
 } from "lucide-react";
-import { Footer } from "@/components/Footer";
 import { HowItWorksSection } from "@/components/HowItWorksSection";
-import { Navbar } from "@/components/Navbar";
 import { PopularListingsSection } from "@/components/PopularListingsSection";
 import { SearchBar } from "@/components/SearchBar";
 import { MOCK_LISTINGS } from "@/lib/mock-data";
@@ -67,11 +65,8 @@ export default function Home() {
   const featuredListing = MOCK_LISTINGS[0];
 
   return (
-    <div className="flex min-h-full flex-col bg-cream text-text">
-      <Navbar />
-
-      <main className="flex-1">
-        {/* 1. Hero Section */}
+    <>
+      {/* 1. Hero Section */}
         <section className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 md:pb-12 md:pt-14 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left copy */}
@@ -304,9 +299,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-      </main>
-
-      <Footer />
-    </div>
+    </>
   );
 }

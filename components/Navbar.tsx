@@ -58,7 +58,7 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full shrink-0 border-b border-border bg-cream/95 backdrop-blur-sm">
+    <header className="relative z-40 w-full shrink-0 border-b border-border bg-cream">
       <nav
         aria-label="Primary"
         className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"

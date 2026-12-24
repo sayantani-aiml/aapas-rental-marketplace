@@ -1,8 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ExploreClient } from "@/components/ExploreClient";
-import { Footer } from "@/components/Footer";
-import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
   title: "Explore Rentals — AAPAS Kolkata",
@@ -30,14 +28,8 @@ function ExploreFallback() {
 
 export default function ExplorePage() {
   return (
-    <div className="flex min-h-full flex-col bg-cream text-text">
-      <Navbar />
-      <main className="flex-1">
-        <Suspense fallback={<ExploreFallback />}>
-          <ExploreClient />
-        </Suspense>
-      </main>
-      <Footer />
-    </div>
+    <Suspense fallback={<ExploreFallback />}>
+      <ExploreClient />
+    </Suspense>
   );
 }
