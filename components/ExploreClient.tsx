@@ -4,12 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowUpDown,
+  ChevronDown,
+  ChevronUp,
   RotateCcw,
   Search,
   SearchX,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from "lucide-react";
+import { AiRentalAssistant } from "@/components/AiRentalAssistant";
 import { ListingCard, type ListingCardData } from "@/components/ListingCard";
 import { getListings, type ApiListing } from "@/lib/api";
 import { MOCK_LISTINGS, type Listing as MockListing } from "@/lib/mock-data";
@@ -20,30 +24,36 @@ const AREA_FILTERS = [
   "Salt Lake / Sector V",
   "College Street",
   "Gariahat",
+  "New Town",
+  "Howrah / Shibpur",
 ] as const;
 
 type AreaFilter = (typeof AREA_FILTERS)[number];
 
 type CategoryFilterKey =
   | "all"
+  | "tables"
   | "cameras"
   | "laptops"
   | "calculators"
-  | "camping"
   | "projectors"
-  | "tools";
+  | "camping"
+  | "tools"
+  | "audio";
 
 const CATEGORY_FILTERS: Array<{
   key: CategoryFilterKey;
   label: string;
 }> = [
   { key: "all", label: "All Categories" },
+  { key: "tables", label: "Tables & Furniture" },
   { key: "cameras", label: "Cameras" },
   { key: "laptops", label: "Laptops" },
   { key: "calculators", label: "Calculators" },
-  { key: "camping", label: "Travel & Camping" },
   { key: "projectors", label: "Projectors" },
+  { key: "camping", label: "Travel & Camping" },
   { key: "tools", label: "Power Tools" },
+  { key: "audio", label: "Audio" },
 ];
 
 type SortOption = "recommended" | "price-asc" | "price-desc" | "rating-desc";
@@ -56,11 +66,17 @@ const SORT_OPTIONS: Array<{ value: SortOption; label: string }> = [
 ];
 
 const MAX_PRICE_LIMIT = 2000;
-const MIN_PRICE_LIMIT = 50;
+const MIN_PRICE_LIMIT = 40;
 
 function normalizeCategoryParam(raw: string | null): CategoryFilterKey {
   if (!raw) return "all";
   const value = raw.trim().toLowerCase();
+  if (
+    value.includes("table") ||
+    value.includes("desk") ||
+    value.includes("furniture")
+  )
+    return "tables";
   if (value.includes("camera") || value.includes("photo") || value.includes("optic"))
     return "cameras";
   if (value.includes("laptop") || value.includes("tech") || value.includes("electronic"))
@@ -69,7 +85,9 @@ function normalizeCategoryParam(raw: string | null): CategoryFilterKey {
     return "calculators";
   if (value.includes("camp") || value.includes("travel") || value.includes("outdoor"))
     return "camping";
-  if (value.includes("project") || value.includes("audio")) return "projectors";
+  if (value.includes("project")) return "projectors";
+  if (value.includes("audio") || value.includes("mic") || value.includes("speaker"))
+    return "audio";
   if (value.includes("tool")) return "tools";
   return "all";
 }
@@ -84,6 +102,9 @@ function normalizeAreaParam(raw: string | null): AreaFilter {
     return "Salt Lake / Sector V";
   if (lower.includes("college street")) return "College Street";
   if (lower.includes("gariahat")) return "Gariahat";
+  if (lower.includes("new town") || lower.includes("newtown")) return "New Town";
+  if (lower.includes("howrah") || lower.includes("shibpur"))
+    return "Howrah / Shibpur";
   return "All Kolkata";
 }
 
@@ -99,6 +120,10 @@ function matchesArea(listingArea: string, filter: AreaFilter): boolean {
       return area.includes("college street");
     case "Gariahat":
       return area.includes("gariahat") || area.includes("south kolkata");
+    case "New Town":
+      return area.includes("new town") || area.includes("newtown");
+    case "Howrah / Shibpur":
+      return area.includes("howrah") || area.includes("shibpur");
     default:
       return true;
   }
@@ -109,6 +134,13 @@ function matchesCategory(listing: ApiListing, key: CategoryFilterKey): boolean {
   const cat = listing.category.toLowerCase();
   const text = `${listing.title} ${listing.description}`.toLowerCase();
   switch (key) {
+    case "tables":
+      return (
+        cat.includes("table") ||
+        cat.includes("furniture") ||
+        text.includes("study table") ||
+        text.includes("study desk")
+      );
     case "cameras":
       return (
         cat.includes("camera") ||
@@ -136,23 +168,31 @@ function matchesCategory(listing: ApiListing, key: CategoryFilterKey): boolean {
         text.includes("tent")
       );
     case "projectors":
-      return (
-        cat.includes("project") ||
-        cat.includes("audio") ||
-        text.includes("projector")
-      );
+      return cat.includes("project") || text.includes("projector");
     case "tools":
       return (
         cat.includes("tool") ||
         text.includes("power tool") ||
         text.includes("drill")
       );
+    case "audio":
+      return (
+        cat.includes("audio") ||
+        text.includes("microphone") ||
+        text.includes("speaker")
+      );
     default:
       return true;
   }
 }
 
-function mapApiListingToCard(item: ApiListing): ListingCardData {
+type ExploreListing = ApiListing & {
+  owner: ApiListing["owner"] & {
+    verified?: boolean;
+  };
+};
+
+function mapApiListingToCard(item: ExploreListing): ListingCardData {
   return {
     id: item.id,
     title: item.title,
@@ -163,12 +203,12 @@ function mapApiListingToCard(item: ApiListing): ListingCardData {
     imageUrl: item.imageUrl,
     owner: {
       name: item.owner?.name ?? "AAPAS Member",
-      verified: true,
+      verified: item.owner?.verified ?? true,
     },
   };
 }
 
-function mapMockListingsToApi(items: MockListing[]): ApiListing[] {
+function mapMockListingsToApi(items: MockListing[]): ExploreListing[] {
   return items.map((item, idx) => ({
     id: idx + 1,
     ownerId: idx + 1,
@@ -185,11 +225,12 @@ function mapMockListingsToApi(items: MockListing[]): ApiListing[] {
       id: idx + 1,
       name: item.owner.name,
       collegeOrArea: item.owner.institution ?? item.owner.area,
+      verified: item.owner.verified,
     },
   }));
 }
 
-const FALLBACK_LISTINGS: ApiListing[] = mapMockListingsToApi(MOCK_LISTINGS);
+const FALLBACK_LISTINGS: ExploreListing[] = mapMockListingsToApi(MOCK_LISTINGS);
 
 export function ExploreClient() {
   const searchParams = useSearchParams();
@@ -204,8 +245,9 @@ export function ExploreClient() {
   const [maxPrice, setMaxPrice] = useState<number>(MAX_PRICE_LIMIT);
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
 
-  const [listings, setListings] = useState<ApiListing[]>([]);
+  const [listings, setListings] = useState<ExploreListing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -373,13 +415,13 @@ export function ExploreClient() {
           type="range"
           min={MIN_PRICE_LIMIT}
           max={MAX_PRICE_LIMIT}
-          step={50}
+          step={20}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
           className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-lg bg-beige accent-navy"
         />
         <div className="mt-1.5 flex items-center justify-between text-[11px] text-text-muted tabular-nums">
-          <span>₹50</span>
+          <span>₹40</span>
           <span>₹2,000</span>
         </div>
       </div>
@@ -482,6 +524,49 @@ export function ExploreClient() {
             </select>
           </div>
         </div>
+      </div>
+
+      {/* Expandable Ask AAPAS AI Assistant Panel */}
+      <div className="mt-4">
+        <div className="flex flex-col gap-3 rounded-2xl border border-gold/40 bg-navy px-4 py-3 text-surface sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gold/20 text-gold">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold tracking-tight text-surface">
+                Not sure what to filter?
+              </p>
+              <p className="truncate text-xs text-cream/80">
+                Try natural search — &ldquo;I need a table&rdquo;, &ldquo;Camera under ₹1,000/day&rdquo;, or &ldquo;Study setup in Jadavpur&rdquo;.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setAiAssistantOpen((prev) => !prev)}
+            aria-expanded={aiAssistantOpen}
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-gold px-4 text-xs font-bold text-navy transition-colors hover:bg-[#D4A44D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream sm:text-sm"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            Ask AAPAS AI
+            {aiAssistantOpen ? (
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        {aiAssistantOpen && (
+          <div className="mt-3">
+            <AiRentalAssistant
+              listings={listings}
+              onClose={() => setAiAssistantOpen(false)}
+            />
+          </div>
+        )}
       </div>
 
       {/* Collapsible Mobile Filter Drawer */}
