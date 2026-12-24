@@ -15,6 +15,7 @@ const PUBLIC_NAV_LINKS = [
 
 const AUTH_NAV_LINKS = [
   { href: "/explore", label: "Explore" },
+  { href: "/requests", label: "Requests" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/list", label: "List an Item" },
 ];
