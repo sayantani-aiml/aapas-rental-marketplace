@@ -135,7 +135,9 @@ export function ListingCard({ listing, onOwnerClick }: ListingCardProps) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-slate-blue/40">
       {/* 4:3 Item Photo or Placeholder */}
-      <div
+      <Link
+        href={`/listing/${listing.id}`}
+        aria-label={`View details for ${listing.title}`}
         className={`relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden ${visual.bgClass}`}
       >
         {listing.imageUrl ? (
@@ -173,7 +175,7 @@ export function ListingCard({ listing, onOwnerClick }: ListingCardProps) {
             {listing.condition}
           </span>
         )}
-      </div>
+      </Link>
 
       {/* Card Body */}
       <div className="flex flex-1 flex-col p-4">
@@ -183,7 +185,12 @@ export function ListingCard({ listing, onOwnerClick }: ListingCardProps) {
         </div>
 
         <h3 className="line-clamp-2 text-base font-semibold leading-snug text-text">
-          {listing.title}
+          <Link
+            href={`/listing/${listing.id}`}
+            className="transition-colors hover:text-[#1B2A4A] hover:underline"
+          >
+            {listing.title}
+          </Link>
         </h3>
 
         {/* Bottom aligned price, owner, and action block */}
@@ -239,7 +246,11 @@ export function ListingCard({ listing, onOwnerClick }: ListingCardProps) {
 
           {/* Action */}
           <Link
-            href={`/listing/${listing.id}`}
+            href={
+              listing.id !== undefined && listing.id !== null && String(listing.id) !== ""
+                ? `/checkout/${encodeURIComponent(String(listing.id))}`
+                : "/explore"
+            }
             className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-navy-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
           >
             Rent Now
