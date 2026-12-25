@@ -94,13 +94,20 @@ export function PopularListingsSection({
           ))}
         </div>
       ) : (
-        <div className="mt-7 rounded-2xl border border-dashed border-border bg-beige/60 px-6 py-12 text-center">
-          <p className="text-sm font-medium text-navy">
+        <div className="mt-7 rounded-2xl border border-dashed border-[#E2D9CC] bg-[#F0E8DC]/60 px-6 py-12 text-center">
+          <p className="text-sm font-semibold text-[#1B2A4A]">
             No items listed in {activeTab} just yet.
           </p>
           <p className="mt-1 text-xs text-text-muted">
             Switch to All Kolkata or list the first item in your area.
           </p>
+          <button
+            type="button"
+            onClick={() => setActiveTab("All Kolkata")}
+            className="mt-4 inline-flex cursor-pointer items-center rounded-xl bg-[#1B2A4A] px-4 py-2 text-xs font-semibold text-[#FAF6F0] transition-colors hover:bg-[#121D35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9963E]"
+          >
+            Show All Kolkata
+          </button>
         </div>
       )}
     </section>

@@ -21,6 +21,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { SafeImage } from "@/components/SafeImage";
 import {
   ApiError,
   getMe,
@@ -202,7 +203,7 @@ function createDemoBorrowings(): ApiBooking[] {
         dailyRate: 1500,
         securityDeposit: 8000,
         area: "Jadavpur & JU",
-        imageUrl: null,
+        imageUrl: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=80",
         isAvailable: true,
         createdAt: daysFromNowIso(-30),
         owner: {
@@ -231,7 +232,7 @@ function createDemoBorrowings(): ApiBooking[] {
         dailyRate: 450,
         securityDeposit: 1500,
         area: "Gariahat",
-        imageUrl: null,
+        imageUrl: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80",
         isAvailable: true,
         createdAt: daysFromNowIso(-40),
         owner: {
@@ -259,7 +260,7 @@ function createDemoBorrowings(): ApiBooking[] {
         dailyRate: 50,
         securityDeposit: 300,
         area: "College Street",
-        imageUrl: null,
+        imageUrl: "https://images.unsplash.com/photo-1587145820266-a5951ee6f620?auto=format&fit=crop&w=900&q=80",
         isAvailable: true,
         createdAt: daysFromNowIso(-60),
         owner: {
@@ -293,7 +294,7 @@ function createDemoLending(): ApiBooking[] {
         dailyRate: 1200,
         securityDeposit: 5000,
         area: "Salt Lake / Sector V",
-        imageUrl: null,
+        imageUrl: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80",
         isAvailable: true,
         createdAt: daysFromNowIso(-45),
       },
@@ -321,7 +322,7 @@ function createDemoLending(): ApiBooking[] {
         dailyRate: 700,
         securityDeposit: 2500,
         area: "Salt Lake / Sector V",
-        imageUrl: null,
+        imageUrl: "https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=900&q=80",
         isAvailable: true,
         createdAt: daysFromNowIso(-50),
       },
@@ -349,7 +350,7 @@ function createDemoLending(): ApiBooking[] {
         dailyRate: 150,
         securityDeposit: 500,
         area: "Salt Lake / Sector V",
-        imageUrl: null,
+        imageUrl: "https://images.unsplash.com/photo-1536245802005-4ac4ba836e84?auto=format&fit=crop&w=900&q=80",
         isAvailable: true,
         createdAt: daysFromNowIso(-35),
       },
@@ -378,7 +379,7 @@ function createDemoLending(): ApiBooking[] {
         dailyRate: 1200,
         securityDeposit: 5000,
         area: "Salt Lake / Sector V",
-        imageUrl: null,
+        imageUrl: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80",
         isAvailable: true,
         createdAt: daysFromNowIso(-45),
       },
@@ -825,9 +826,20 @@ export function DashboardClient() {
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 rounded-2xl border border-[#E2D9CC] bg-white p-5 transition-all duration-200 hover:border-[#1B2A4A]/25 hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="space-y-1.5">
+                  <div className="flex items-start gap-3.5 sm:items-center">
+                    <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-[#E2D9CC] bg-[#F0E8DC]">
+                      <SafeImage
+                        src={item.listing.imageUrl}
+                        alt={item.listing.title}
+                        category={item.listing.category}
+                        title={item.listing.title}
+                        compact
+                        showFallbackTitle={false}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <h2 className="text-base font-bold text-navy">
                         {item.listing.title}
@@ -871,6 +883,7 @@ export function DashboardClient() {
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                         {formatDateRange(item.startDate, item.endDate)}
                       </span>
+                    </div>
                     </div>
                   </div>
 
@@ -934,9 +947,20 @@ export function DashboardClient() {
               return (
                 <div
                   key={req.id}
-                  className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 rounded-2xl border border-[#E2D9CC] bg-white p-5 transition-all duration-200 hover:border-[#1B2A4A]/25 hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="space-y-1.5">
+                  <div className="flex items-start gap-3.5 sm:items-center">
+                    <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-[#E2D9CC] bg-[#F0E8DC]">
+                      <SafeImage
+                        src={req.listing.imageUrl}
+                        alt={req.listing.title}
+                        category={req.listing.category}
+                        title={req.listing.title}
+                        compact
+                        showFallbackTitle={false}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <h2 className="text-base font-bold text-navy">
                         {req.listing.title}
@@ -976,6 +1000,7 @@ export function DashboardClient() {
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                         {formatDateRange(req.startDate, req.endDate)}
                       </span>
+                    </div>
                     </div>
                   </div>
 

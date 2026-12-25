@@ -19,8 +19,12 @@ import { Footer } from "@/components/Footer";
 import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { Navbar } from "@/components/Navbar";
 import { PopularListingsSection } from "@/components/PopularListingsSection";
+import { SafeImage } from "@/components/SafeImage";
 import { SearchBar } from "@/components/SearchBar";
 import { MOCK_LISTINGS } from "@/lib/mock-data";
+
+const KOLKATA_HUB_IMAGE =
+  "https://images.unsplash.com/photo-1677307816181-1446ab18913e?auto=format&fit=crop&w=900&q=80";
 
 const QUICK_CATEGORIES = [
   { label: "Cameras", query: "camera", icon: Camera },
@@ -115,44 +119,46 @@ export default function Home() {
             <div className="lg:col-span-5">
               <div className="mx-auto max-w-md lg:ml-auto lg:mr-0">
                 {/* Showcase Card */}
-                <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_40px_-20px_rgba(27,42,74,0.18)]">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE3D7]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                <div className="group overflow-hidden rounded-2xl border border-[#E2D9CC] bg-white shadow-[0_18px_44px_-22px_rgba(27,42,74,0.22)] transition-all duration-200 hover:shadow-lg">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F0E8DC]">
+                    <SafeImage
                       src={featuredListing.imageUrl}
                       alt={featuredListing.title}
-                      className="h-full w-full object-cover"
+                      category={featuredListing.category}
+                      title={featuredListing.title}
+                      eager
+                      className="transition-transform duration-500 group-hover:scale-105"
                     />
 
                     {/* Subtle gradient for overlaid badge legibility */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/35 via-transparent to-navy/15"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B2A4A]/50 via-transparent to-[#1B2A4A]/15"
                     />
 
                     {/* Verified Owner Badge (inside card padding) */}
-                    <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-verified/25 bg-surface/95 px-3 py-1.5 text-xs font-semibold text-verified shadow-xs">
+                    <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/50 bg-[#FAF6F0]/92 px-3 py-1.5 text-xs font-semibold text-[#2A7B5F] shadow-xs backdrop-blur-md">
                       <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                       Verified Owner
                     </div>
 
                     {/* Bottom row: Area pill + Price badge cleanly aligned inside padding */}
                     <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-cream/95 px-3 py-1.5 text-[11px] font-semibold text-navy shadow-xs">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/50 bg-[#FAF6F0]/92 px-3 py-1.5 text-[11px] font-semibold text-[#1B2A4A] shadow-xs backdrop-blur-md">
                         <MapPin
-                          className="h-3 w-3 shrink-0 text-gold"
+                          className="h-3 w-3 shrink-0 text-[#C9963E]"
                           aria-hidden="true"
                         />
                         {featuredListing.area}
                       </span>
 
-                      <div className="rounded-xl bg-navy/95 px-3 py-1.5 text-right text-surface shadow-xs">
-                        <p className="text-[10px] font-medium leading-tight text-cream/80">
+                      <div className="rounded-xl bg-[#1B2A4A]/90 px-3 py-1.5 text-right text-[#FAF6F0] shadow-xs backdrop-blur-md">
+                        <p className="text-[10px] font-medium leading-tight text-[#FAF6F0]/80">
                           Weekend Rate
                         </p>
                         <p className="text-sm font-bold leading-snug tabular-nums">
                           ₹{featuredListing.dailyPrice.toLocaleString("en-IN")}
-                          <span className="ml-0.5 text-[11px] font-normal text-cream/80">
+                          <span className="ml-0.5 text-[11px] font-normal text-[#FAF6F0]/80">
                             /day
                           </span>
                         </p>
@@ -252,39 +258,61 @@ export default function Home() {
         <section className="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left: Join Your Local Circle */}
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-beige p-6 sm:p-8 lg:col-span-7">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
-                  Campus &amp; Block Trust
-                </p>
-                <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-navy">
-                  Join Your Local Circle
-                </h2>
-                <p className="mt-2 max-w-lg text-sm leading-relaxed text-text-muted">
-                  Rent closer to home or campus for faster handovers and lower
-                  deposits with peers you already share a neighborhood with.
-                </p>
+            <div className="grid grid-cols-1 gap-6 overflow-hidden rounded-2xl border border-[#E2D9CC] bg-[#F0E8DC] p-6 transition-all duration-200 hover:shadow-lg sm:grid-cols-12 sm:items-center sm:p-8 lg:col-span-7">
+              <div className="flex h-full flex-col justify-between sm:col-span-7">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C9963E]">
+                    Campus &amp; Block Trust
+                  </p>
+                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#1B2A4A]">
+                    Join Your Local Circle
+                  </h2>
+                  <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#626875]">
+                    Rent closer to home or campus for faster handovers and lower
+                    deposits with peers you already share a neighborhood with.
+                  </p>
+                </div>
+
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {LOCAL_CIRCLES.map((circle) => (
+                    <Link
+                      key={circle}
+                      href={`/explore?q=${encodeURIComponent(circle)}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2D9CC] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1B2A4A] transition-all duration-200 hover:border-[#C9963E] hover:bg-[#FAF6F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9963E]"
+                    >
+                      <MapPin
+                        className="h-3.5 w-3.5 text-[#2A7B5F]"
+                        aria-hidden="true"
+                      />
+                      {circle}
+                    </Link>
+                  ))}
+                </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap gap-2">
-                {LOCAL_CIRCLES.map((circle) => (
-                  <Link
-                    key={circle}
-                    href={`/explore?q=${encodeURIComponent(circle)}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-navy transition-colors hover:border-navy/40 hover:bg-cream"
-                  >
-                    <MapPin
-                      className="h-3.5 w-3.5 text-verified"
-                      aria-hidden="true"
-                    />
-                    {circle}
-                  </Link>
-                ))}
+              <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#E2D9CC] bg-[#FAF6F0] shadow-sm sm:col-span-5 sm:aspect-[4/3]">
+                <SafeImage
+                  src={KOLKATA_HUB_IMAGE}
+                  alt="Howrah Bridge overlooking Kolkata at dusk"
+                  category="Kolkata Hubs"
+                  title="Kolkata Pilot Hubs"
+                  className="transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B2A4A]/65 via-[#1B2A4A]/10 to-transparent"
+                />
+                <div className="absolute inset-x-3 bottom-3">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-[#FAF6F0]/90 px-2.5 py-1 text-[10px] font-semibold text-[#1B2A4A] backdrop-blur-md">
+                    <MapPin className="h-3 w-3 text-[#C9963E]" aria-hidden="true" />
+                    6 Active Kolkata Hubs
+                  </span>
+                </div>
               </div>
             </div>
 
             {/* Right: Start Earning CTA Card */}
-            <div className="flex flex-col justify-between rounded-2xl bg-navy p-6 text-surface sm:p-8 lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-2xl bg-[#1B2A4A] p-6 text-white shadow-sm transition-all duration-200 hover:shadow-lg sm:p-8 lg:col-span-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
                   Zero Listing Fee

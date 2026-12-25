@@ -29,6 +29,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
+import { SafeImage } from "@/components/SafeImage";
 
 const STORAGE_KEY = "aapas_demo_requests";
 const CHANGE_EVENT = "aapas-requests-change";
@@ -492,12 +493,16 @@ function ReplyComposer({ request, onSubmitReply }: ReplyComposerProps) {
 
       {previewSrc && (
         <div className="flex items-start gap-3 rounded-xl border border-[#E2D9CC] bg-white p-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={previewSrc}
-            alt="Offer attachment preview"
-            className="h-20 w-28 shrink-0 rounded-lg border border-[#E2D9CC] object-cover"
-          />
+          <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-[#E2D9CC] bg-[#F0E8DC]">
+            <SafeImage
+              src={previewSrc}
+              alt="Offer attachment preview"
+              category={request.category}
+              title={request.title}
+              compact
+              showFallbackTitle={false}
+            />
+          </div>
           <div className="flex min-w-0 flex-1 items-center justify-between gap-2 pt-1">
             <p className="truncate text-xs font-medium text-[#1B2A4A]">
               Photo attached &amp; ready
@@ -888,7 +893,7 @@ export function RequestsClient() {
             return (
               <article
                 key={req.id}
-                className="overflow-hidden rounded-2xl border border-[#E2D9CC] bg-white transition-colors hover:border-[#1B2A4A]/25"
+                className="overflow-hidden rounded-2xl border border-[#E2D9CC] bg-white transition-all duration-200 hover:border-[#1B2A4A]/30 hover:shadow-lg"
               >
                 <div className="p-5 sm:p-6">
                   {/* Top Badges Row */}
@@ -1079,12 +1084,13 @@ export function RequestsClient() {
                                 {reply.message}
                               </p>
                               {reply.photoUrl && (
-                                <div className="shrink-0">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
+                                <div className="group h-28 w-40 shrink-0 overflow-hidden rounded-xl border border-[#E2D9CC] bg-[#F0E8DC]">
+                                  <SafeImage
                                     src={reply.photoUrl}
                                     alt={`Item offered by ${reply.authorName}`}
-                                    className="h-28 w-40 rounded-xl border border-[#E2D9CC] object-cover"
+                                    category={req.category}
+                                    title={req.title}
+                                    className="transition-transform duration-300 group-hover:scale-105"
                                   />
                                 </div>
                               )}
