@@ -1,168 +1,240 @@
-# AAPAS — Zarooratein, Aapas Mein.
+# AAPAS
 
-A peer-to-peer rental marketplace built for Kolkata students and neighbors to borrow and lend everyday gear—cameras, laptops, exam calculators, projectors, camping tents, and accessories—across local hubs like **Jadavpur & JU**, **Salt Lake / Sector V**, **College Street**, and **Gariahat**.
+**Zarooratein, Aapas Mein.**
 
----
-
-## Screenshots
-
-<!-- Drop your screenshot files into `docs/screenshots/` and update the filenames below if needed. -->
-
-| Home Page | Explore Rentals |
-| :---: | :---: |
-| ![Home page screenshot](docs/screenshots/home.png) | ![Explore page screenshot](docs/screenshots/explore.png) |
-| *Landing hero, search bar, trust strip & neighborhood tabs* | *Search, Kolkata area filters, category pills & price slider* |
-
-| Listing Detail & Cost Calculator | List an Item Form |
-| :---: | :---: |
-| ![Listing detail page screenshot](docs/screenshots/listing-detail.png) | ![List an item form screenshot](docs/screenshots/list-item.png) |
-| *Item photo, owner info, date-range picker & live ₹ cost breakdown* | *Listing form with condition tags, image URL/upload & live card preview* |
+A hyperlocal peer-to-peer rental marketplace built for students and neighbors across Kolkata. Instead of buying expensive gear for a single exam, college fest, hackathon, or weekend trip, rent what you need from verified people in your own neighborhood—across **Salt Lake / Sector V**, **Jadavpur & JU**, **College Street**, **Gariahat**, **New Town**, and **Howrah / Shibpur**.
 
 ---
 
-## Features
+## Core Features
 
-- **Landing Page (`/`)**: Hero showcase, quick search bar with area and date inputs, category chips, trust strip, neighborhood-filtered popular listings, and "How It Works" walkthrough.
-- **Explore Marketplace (`/explore`)**: Live keyword search, Kolkata area filter pills, category filters, max daily price slider, sorting (recommended, price, rating), and responsive mobile filter drawer.
-- **Listing Detail & Booking Request (`/listing/[id]`)**: Full-bleed item photo, pickup area, description, included highlights, verified owner profile, native `<input type="date" />` date-range picker, live cost calculator (`days * dailyPrice + deposit`), validation, and confirmation state.
-- **List an Item (`/list`)**: Form for title, category, Kolkata area, `₹/day` rate, refundable deposit, condition tag (`Like New`, `Excellent`, `Good`), description, image URL or local file upload preview, and a live listing card preview.
-- **Backend REST API (`backend/`)**: Express + Prisma + PostgreSQL API supporting JWT authentication, listing CRUD, and role-based booking status transitions with date-overlap validation.
+### Hyperlocal Explore (`/explore`)
+- Browse the **18-item Kolkata catalog** spanning 8 categories: *Tables & Furniture*, *Cameras*, *Laptops*, *Calculators*, *Projectors*, *Travel & Camping*, *Power Tools*, and *Audio*.
+- Filter by neighborhood area, category, and daily price range, sort results (`Recommended`, price, rating), and search instantly.
+- Clickable **ListingCard** grid where item titles and photos open `/listing/[id]`, owner names open the Member Profile modal, and **Rent Now** navigates straight to `/checkout/[id]`.
+
+### Ask AAPAS AI (`components/AiRentalAssistant.tsx`)
+- Built-in natural-language local rental finder that runs in **Demo Mode with zero external API keys**.
+- Supports quick prompts (`"I need a table"`, `"Camera under ₹1,000/day"`, `"Study setup in Jadavpur"`, `"Projector for society event"`), category alias parsing, Kolkata area & budget extraction, and **"Best Value"** tagging.
+- Returns matched items with direct links to rent or explore further.
+
+### Two-Way Item Requests • Needs Board (`/requests`)
+- When an item isn't listed yet, students and neighbors can post an open request with category, area, budget, and dates.
+- Lenders can reply directly in a thread with a **daily rate**, message, and **photo attachment** (local file upload encoded via `FileReader` up to 2 MB, or an image URL).
+- Persists requests and replies locally under `aapas_demo_requests` so state survives refreshes.
+
+### Trust, Credibility & Privacy-Gated Contacts
+- Clickable **Member Profile modals** across Explore, Dashboard, and Requests showing ratings, review counts, verification badges, Kolkata area, and campus/institution affiliations.
+- **Phone numbers stay hidden** while browsing and on open boards; the lender's contact number unlocks only after booking approval or checkout confirmation.
+
+### Rent Now Checkout, UPI QR & Itemized Bill (`/checkout/[id]`)
+- Two-column editorial checkout supporting **Start Date / End Date** pickers with auto-calculated rental days and an optional pickup/delivery note.
+- Payment method tabs: **UPI / QR Scan** (default), **Card (Demo)**, and **Cash at Pickup**.
+- Generates a crisp, zero-dependency **inline SVG UPI QR card** with copyable UPI ID **`aapas.rentals@okhdfcbank`** and a simulated verification step (`"Verifying payment..."`).
+- Live itemized bill summary (daily rate × days, refundable security deposit, waived demo platform trust fee, and bold total payable).
+- **Post-Payment Receipt View** with Booking ID (`AAP-YYYY-XXXX`), timestamp, itemized table, **Unlocked Owner Contact Card**, **Booking QR Pass** (inline SVG) for handover verification, **Print / Save Bill** (`window.print()`), and persistence under `aapas_demo_bookings`.
+
+### List an Item (`/list`) & Dashboard (`/dashboard`)
+- **List an Item (`/list`)**: Listing creation form paired with a live card preview.
+- **Dashboard (`/dashboard`)**: View borrowing and lending activity, manage booking status, inspect unlocked contacts, and update profile details via **Edit Profile** (synced to `aapas_user`).
 
 ---
 
-## Architecture Notes
+## System Architecture
 
-This repository contains two parts:
+```mermaid
+flowchart TD
+    subgraph Pages["Next.js App Router Pages"]
+        Home["/ (Landing Page)"]
+        Auth["/auth (Sign In / Demo Auth)"]
+        Explore["/explore (Catalog & Filters)"]
+        Requests["/requests (Needs Board)"]
+        List["/list (Create Listing)"]
+        Detail["/listing/[id] (Item Detail)"]
+        Checkout["/checkout/[id] (QR & Receipt)"]
+        Dashboard["/dashboard (Borrow / Lend)"]
+    end
 
-1. **Frontend (repository root)**: **Next.js 16** (App Router, `cacheComponents: true`), **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Lucide React**.
-   - Routes live under `app/` (`app/page.tsx`, `app/explore/page.tsx`, `app/listing/[id]/page.tsx`, `app/list/page.tsx`).
-   - Reusable UI and client components live under `components/`.
-   - Currently powered by typed mock data in `lib/mock-data.ts` (`MOCK_LISTINGS`, `MOCK_USERS`, `KOLKATA_AREAS`, `LISTING_CATEGORIES`) with static prerendering for `/listing/[id]` via `generateStaticParams`.
-   - Design tokens (navy `#1B2A4A`, cream `#FAF6F0`, beige `#F0E8DC`, gold `#C9963E`, verified `#2A7B5F`) and fonts (`Plus Jakarta Sans` & `Inter`) are configured in `app/globals.css` and `app/layout.tsx`.
+    subgraph Modules["Key Feature Modules"]
+        AI["AiRentalAssistant\n(Zero-key NLP Finder)"]
+        Card["ListingCard\n(Catalog & Rent Now)"]
+        Profile["Member Profile Modal\n(Trust & Verification)"]
+        Thread["Offer Reply Thread\n(Rate, Message & Photo)"]
+        Bill["CheckoutClient\n(Inline SVG QR & Receipt)"]
+    end
 
-2. **Backend (`backend/`)**: **Node.js**, **Express 4**, **Prisma ORM 6**, **PostgreSQL**, **bcryptjs**, and **JWT**.
-   - Layered structure: `routes/` → `controllers/` → Prisma (`src/lib/prisma.js`), with `middleware/requireAuth.js` and `middleware/errorHandler.js`.
-   - Prisma schema (`backend/prisma/schema.prisma`) defines `User`, `Listing`, and `Booking` models plus the `BookingStatus` enum (`PENDING`, `APPROVED`, `ACTIVE`, `RETURNED`, `REJECTED`, `CANCELLED`).
-   - Full request/response specification, status transition rules, and overlap logic are documented in [`backend/API_CONTRACT.md`](backend/API_CONTRACT.md).
+    subgraph Data["Data & Persistence Layer"]
+        Mock["lib/mock-data.ts\n(18 Listings, 12 Users, 6 Areas)"]
+        Storage["localStorage (Demo Mode)\n• aapas_demo_bookings\n• aapas_demo_requests\n• aapas_user / aapas_token"]
+        Api["lib/api.ts\n(Optional REST API Fallback)"]
+    end
+
+    Home --> Card
+    Explore --> Card
+    Explore --> AI
+    Explore --> Profile
+    Card --> Detail
+    Card --> Checkout
+    Checkout --> Bill
+    Requests --> Thread
+    Requests --> Profile
+    Dashboard --> Profile
+    List --> Card
+    Auth --> Storage
+
+    Explore --> Mock
+    Explore -. optional .-> Api
+    Detail --> Mock
+    Checkout --> Mock
+    Bill --> Storage
+    Thread --> Storage
+    Dashboard --> Storage
+    Dashboard -. optional .-> Api
+```
+
+---
+
+## User Flows
+
+```text
+PATH A — Renting an Item (Happy Path)
+  [ /explore or / ]
+         │
+         ├──► Browse 18-item Kolkata catalog (filters, search, Member Profile modal)
+         └──► Ask AAPAS AI ("Camera under ₹1,000/day") ──► "Best Value" matches
+         │
+         ▼
+  Click "Rent Now" on ListingCard
+         │
+         ▼
+  [ /checkout/[id] ]
+         ├── Pick Start & End Dates (auto-calculates days & itemized bill)
+         ├── Select Payment Method (UPI / QR Scan • Card • Cash at Pickup)
+         └── Scan inline SVG UPI QR (aapas.rentals@okhdfcbank) → "I've Paid — Confirm Booking"
+         │
+         ▼
+  Booking Confirmed • Payment Receipt
+         ├── Booking ID (AAP-YYYY-XXXX) & Itemized Bill Table
+         ├── Unlocked Owner Contact Card (phone revealed) + Booking QR Pass
+         ├── Saved to localStorage (aapas_demo_bookings)
+         └── Print / Save Bill  ──►  [ /dashboard ]
+
+PATH B — Unmet Demand (Needs Board)
+  Item not found on [ /explore ]
+         │
+         ▼
+  [ /requests ] (Item Requests • Needs Board)
+         ├── Post open request (item, category, area, budget, dates)
+         ├── Lender opens request → replies with daily rate + message + photo
+         │   (local FileReader upload up to 2 MB or image URL)
+         └── Persisted to localStorage (aapas_demo_requests)
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js `16.5.3` (App Router, Turbopack) |
+| UI Library | React `19.3.1` |
+| Language | TypeScript `5.x` |
+| Styling | Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`) |
+| Icons | `lucide-react` `^1.94.0` |
+| Typography | `Plus Jakarta Sans` (headings) & `Inter` (body) via `next/font/google` |
+| Linting | ESLint `10.x` with `eslint-config-next` `16.5.3` |
+| Persistence | `localStorage` Demo Mode + optional REST API (`NEXT_PUBLIC_API_URL`) |
+
+---
+
+## AAPAS Editorial Design System
+
+Defined as CSS custom properties in `app/globals.css`:
+
+| Token | Name | Hex | Usage |
+| --- | --- | --- | --- |
+| `--color-navy` | Navy | `#1B2A4A` | Primary headings, buttons, active tabs, QR foreground |
+| `--color-cream` | Warm Cream | `#FAF6F0` | Page canvas background, soft callout fills |
+| `--color-beige` | Soft Beige | `#F0E8DC` | Table headers, tag/tab surfaces, placeholder panels |
+| `--color-gold` | Gold | `#C9963E` | Eyebrow accents, map pins, star ratings, primary checkout CTA |
+| `--color-verified` | Verified Green | `#2A7B5F` | Verified badges, unlocked contact banners, waived fee pills |
+| `--color-border` | Sand Line | `#E2D9CC` | Card borders, dividers, subtle input outlines |
+
+---
+
+## Project Structure
 
 ```text
 aapas-rental-marketplace/
 ├── app/
-│   ├── explore/page.tsx          # Search & filter marketplace page
-│   ├── list/page.tsx             # "List an Item" page
-│   ├── listing/[id]/page.tsx     # Dynamic listing detail & booking page
-│   ├── globals.css               # Tailwind v4 theme tokens & typography
-│   ├── layout.tsx                # Root layout & Google fonts
-│   └── page.tsx                  # Landing page
+│   ├── auth/page.tsx               # Sign in / Demo account entry
+│   ├── checkout/[id]/page.tsx      # Checkout route (supports string & numeric IDs)
+│   ├── dashboard/page.tsx          # Borrowing, lending & profile dashboard
+│   ├── explore/page.tsx            # Hyperlocal Kolkata catalog & AI finder
+│   ├── list/page.tsx               # List an item with live card preview
+│   ├── listing/[id]/page.tsx       # Individual listing details page
+│   ├── requests/page.tsx           # Two-way Item Requests • Needs Board
+│   ├── globals.css                 # Tailwind v4 theme & AAPAS color tokens
+│   ├── layout.tsx                  # Root layout & Google Fonts
+│   └── page.tsx                    # Editorial landing page
 ├── components/
-│   ├── AapasLogo.tsx
-│   ├── ExploreClient.tsx         # Interactive search/filter/sort UI
-│   ├── Footer.tsx
-│   ├── HowItWorksSection.tsx
-│   ├── ListItemForm.tsx          # Listing creation form & live preview
-│   ├── ListingBookingPanel.tsx   # Date picker, cost calculator & confirmation
-│   ├── ListingCard.tsx           # Marketplace card with 4:3 photo
-│   ├── Navbar.tsx
-│   ├── PopularListingsSection.tsx
-│   └── SearchBar.tsx
+│   ├── AapasLogo.tsx               # Brand logo component
+│   ├── AiRentalAssistant.tsx       # Zero-key natural-language rental finder
+│   ├── AuthClient.tsx              # Auth & Demo Mode login handler
+│   ├── CheckoutClient.tsx          # Dates, UPI SVG QR, bill summary & receipt
+│   ├── DashboardClient.tsx         # Borrowing/lending tabs & Edit Profile
+│   ├── ExploreClient.tsx           # Area/category/price filters & search grid
+│   ├── Footer.tsx                  # Site footer
+│   ├── HowItWorksSection.tsx       # Landing page steps section
+│   ├── ListingBookingPanel.tsx     # Detail page booking sidebar
+│   ├── ListingCard.tsx             # Reusable rental card wired to /checkout/[id]
+│   ├── ListItemForm.tsx            # Listing form with live preview
+│   ├── Navbar.tsx                  # Responsive top navigation bar
+│   ├── PopularListingsSection.tsx  # Landing page neighborhood tabs grid
+│   ├── RequestsClient.tsx          # Needs board & photo-enabled reply threads
+│   ├── SafeImage.tsx               # Resilient image wrapper
+│   └── SearchBar.tsx               # Hero/header search control
 ├── lib/
-│   └── mock-data.ts              # Types, Kolkata hubs, categories & mock seed data
-├── backend/
-│   ├── prisma/
-│   │   ├── schema.prisma         # PostgreSQL schema (User, Listing, Booking)
-│   │   └── seed.js               # Database seed script
-│   ├── src/
-│   │   ├── controllers/          # auth, listing, booking handlers
-│   │   ├── lib/prisma.js
-│   │   ├── middleware/           # requireAuth & errorHandler
-│   │   ├── routes/               # /api/auth, /api/listings, /api/bookings
-│   │   └── index.js              # Express app entrypoint
-│   ├── .env.example
-│   └── API_CONTRACT.md           # Complete REST API contract
+│   ├── api.ts                      # Optional REST API client & session helpers
+│   └── mock-data.ts                # 6 Kolkata areas, 8 categories, 12 users, 18 listings
+├── backend/                        # Optional backend service directory
+├── eslint.config.mjs
 ├── next.config.ts
 ├── package.json
 └── tsconfig.json
 ```
 
-### Data Flow (Frontend ↔ Backend Integration Path)
-
-```text
-[Next.js App Router UI]
-   │  (currently reads lib/mock-data.ts; form/booking submit in preview mode)
-   ▼  (planned integration)
-[Express REST API :5000]  ──►  [JWT Auth Middleware]  ──►  [Prisma Client]  ──►  [PostgreSQL]
-```
-
-> **Note**: The frontend booking request (`ListingBookingPanel`) and item creation form (`ListItemForm`) currently operate in interactive client-side preview mode so the UI can be explored without running PostgreSQL. See [`backend/API_CONTRACT.md`](backend/API_CONTRACT.md) when wiring them up to live endpoints (`POST /api/bookings`, `POST /api/listings`).
-
 ---
 
-## Setup Instructions
-
-### Prerequisites
-
-- **Node.js** 20+ and **npm**
-- **PostgreSQL** (only required when running the `backend/` API)
-
-### 1. Frontend Setup (Next.js)
-
-From the repository root:
+## Getting Started Locally
 
 ```bash
+git clone https://github.com/sayantani-aiml/aapas-rental-marketplace.git
+cd aapas-rental-marketplace
 npm install
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-Useful frontend scripts:
+### Demo Mode Notes
+- **No `.env` keys or external services are required** to run the full frontend experience.
+- `Ask AAPAS AI`, `Checkout / UPI QR`, `Item Requests`, `Edit Profile`, and `Auth` all run client-side using `lib/mock-data.ts` and browser `localStorage`:
+  - `aapas_demo_bookings` — confirmed checkout receipts
+  - `aapas_demo_requests` — posted requests and lender offer replies (including base64 photos)
+  - `aapas_user` / `aapas_token` — active demo user session and profile edits
+- To point the optional REST client in `lib/api.ts` at a backend server, set `NEXT_PUBLIC_API_URL` (defaults to `http://localhost:5000`).
+
+### Verification Commands
 
 ```bash
-npm run build   # Create production build
-npm run start   # Run production build locally
-npm run lint    # Run ESLint checks
-```
-
-### 2. Backend Setup (Express + Prisma + PostgreSQL)
-
-In a separate terminal:
-
-```bash
-cd backend
-npm install
-cp .env.example .env
-```
-
-Update `backend/.env` with your local values:
-
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/aapas?schema=public"
-PORT=5000
-JWT_SECRET="replace-with-a-strong-random-secret"
-FRONTEND_URL=http://localhost:3000,http://localhost:5173
-```
-
-Generate the Prisma client, run migrations, seed sample data, and start the server:
-
-```bash
-npm run prisma:generate
-npm run prisma:migrate
-npm run prisma:seed
-npm run dev
-```
-
-The API runs on [http://localhost:5000](http://localhost:5000). Verify it with:
-
-```bash
-curl http://localhost:5000/api/health
-# Expected: { "status": "ok" }
+npx tsc --noEmit   # Type-check with TypeScript
+npm run lint       # Run ESLint across the repository
+npm run build      # Create a production Next.js build
 ```
 
 ---
 
-## Roadmap
+## Team
 
-- Connect frontend listing pages and forms to the live Express API (`NEXT_PUBLIC_API_URL`).
-- Add Sign In / Sign Up UI (`/auth`) wired to `/api/auth/login` and `/api/auth/register`.
-- Build borrower/lender booking dashboard consuming `GET /api/bookings/mine` and `PATCH /api/bookings/:id/status`.
-- Add cloud image uploads (e.g., Cloudinary/S3) instead of client-only file previews.
+Built for Kolkata by **Team AAPAS** — *Zarooratein, Aapas Mein.*
