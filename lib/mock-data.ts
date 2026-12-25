@@ -198,7 +198,7 @@ export const MOCK_LISTINGS: Listing[] = [
     owner: MOCK_USERS[0],
     highlights: ["28–70mm kit lens", "2 NP-FZ100 batteries", "64GB SanDisk Extreme"],
     imageUrl:
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-canon-1500d",
@@ -213,7 +213,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[9],
     highlights: ["18–55mm IS II lens", "32GB SD card included", "Padded camera bag"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1502982720700-bfff97f2ecac?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-tripod-ringlight-kit",
@@ -229,7 +230,7 @@ export const MOCK_LISTINGS: Listing[] = [
     owner: MOCK_USERS[5],
     highlights: ["65-inch aluminium tripod", "10-inch LED ring light", "Phone & DSLR mounts"],
     imageUrl:
-      "https://images.unsplash.com/photo-1536245802005-4ac4ba836e84?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1536245802005-4ac4ba836e84?auto=format&fit=crop&w=900&q=80",
   },
 
   // --- Tables & Furniture (3) ---
@@ -246,7 +247,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[1],
     highlights: ["Fold-flat design", "Sturdy metal legs", "Fits laptop + notebooks"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1562034475-0292da13283a?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-adjustable-bed-table",
@@ -261,7 +263,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[4],
     highlights: ["5-level height adjust", "Built-in cup holder", "Lightweight & foldable"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1621891337421-af0e6b355e2f?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-compact-hostel-desk",
@@ -276,7 +279,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[2],
     highlights: ["Under-desk book shelf", "Wide 3×2 ft tabletop", "Anti-slip leg pads"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1575318634028-6a0cfcb60c59?auto=format&fit=crop&w=900&q=80",
   },
 
   // --- Laptops (2) ---
@@ -294,7 +298,7 @@ export const MOCK_LISTINGS: Listing[] = [
     owner: MOCK_USERS[1],
     highlights: ["M2 Pro / 16GB / 512GB", "Original MagSafe charger", "Tomtoc sleeve"],
     imageUrl:
-      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-dell-xps-13",
@@ -309,7 +313,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[6],
     highlights: ["Core i7 / 16GB / 512GB", "Full-day battery life", "65W USB-C charger"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1593642533144-3d62aa4783ec?auto=format&fit=crop&w=900&q=80",
   },
 
   // --- Calculators (2) ---
@@ -327,7 +332,7 @@ export const MOCK_LISTINGS: Listing[] = [
     owner: MOCK_USERS[2],
     highlights: ["Exam-approved model", "Slide-on hard cover", "Fresh battery"],
     imageUrl:
-      "https://images.unsplash.com/photo-1587145820266-a5951ee6f620?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1587145820266-a5951ee6f620?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-ti-84-plus",
@@ -342,7 +347,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[7],
     highlights: ["Full graphing display", "Hard protective case", "USB link cable"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1648201637025-1c77b9be3013?auto=format&fit=crop&w=900&q=80",
   },
 
   // --- Projectors (2) ---
@@ -360,7 +366,7 @@ export const MOCK_LISTINGS: Listing[] = [
     owner: MOCK_USERS[4],
     highlights: ["Full-HD resolution", "HDMI + power cables", "Carry pouch & remote"],
     imageUrl:
-      "https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-mini-led-projector",
@@ -375,7 +381,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[10],
     highlights: ["Wireless mirroring", "Built-in speaker", "Tripod mount ready"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1756729924040-9d0084a4fdbe?auto=format&fit=crop&w=900&q=80",
   },
 
   // --- Travel & Camping (2) ---
@@ -393,7 +400,7 @@ export const MOCK_LISTINGS: Listing[] = [
     owner: MOCK_USERS[3],
     highlights: ["Waterproof rainfly", "4-person spacious interior", "Compact carry bag"],
     imageUrl:
-      "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-60l-trekking-backpack",
@@ -408,7 +415,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[11],
     highlights: ["Rain cover included", "Padded waist support", "60L multi-pocket"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1499803270242-467f7311582d?auto=format&fit=crop&w=900&q=80",
   },
 
   // --- Power Tools (2) ---
@@ -425,7 +433,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[7],
     highlights: ["12V rechargeable battery", "24-piece bit set", "Hard carry case"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1622044939413-0b829c342434?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-soldering-glue-toolkit",
@@ -440,7 +449,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[5],
     highlights: ["Soldering iron + stand", "Hot glue gun + sticks", "Wire stripper & tweezers"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1562568068-7a90cf9e499d?auto=format&fit=crop&w=900&q=80",
   },
 
   // --- Audio (2) ---
@@ -457,7 +467,8 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[8],
     highlights: ["4 pickup patterns", "Foam pop filter", "Braided USB cable"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1660631228116-b3643559f611?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: "lst-jbl-partybox-speaker",
@@ -472,6 +483,7 @@ export const MOCK_LISTINGS: Listing[] = [
     available: true,
     owner: MOCK_USERS[3],
     highlights: ["Bass boost & LED ring", "Wireless Bluetooth 5.1", "Mic & guitar input"],
-    imageUrl: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=900&q=80",
   },
 ];

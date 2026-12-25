@@ -14,10 +14,23 @@ import { Footer } from "@/components/Footer";
 import { ListingBookingPanel } from "@/components/ListingBookingPanel";
 import { ListingCard } from "@/components/ListingCard";
 import { Navbar } from "@/components/Navbar";
-import { MOCK_LISTINGS } from "@/lib/mock-data";
+import { SafeImage } from "@/components/SafeImage";
+import { MOCK_LISTINGS, type Listing } from "@/lib/mock-data";
 
 interface ListingPageProps {
   params: Promise<{ id: string }>;
+}
+
+function findListingByParam(rawId: string): Listing | undefined {
+  const direct = MOCK_LISTINGS.find((item) => item.id === rawId);
+  if (direct) return direct;
+  if (/^\d+$/.test(rawId)) {
+    const index = Number.parseInt(rawId, 10) - 1;
+    if (index >= 0 && index < MOCK_LISTINGS.length) {
+      return MOCK_LISTINGS[index];
+    }
+  }
+  return undefined;
 }
 
 export function generateStaticParams() {
@@ -28,7 +41,7 @@ export async function generateMetadata({
   params,
 }: ListingPageProps): Promise<Metadata> {
   const { id } = await params;
-  const listing = MOCK_LISTINGS.find((item) => item.id === id);
+  const listing = findListingByParam(id);
 
   if (!listing) {
     return {
@@ -53,7 +66,7 @@ function getInitials(name: string): string {
 
 export default async function ListingDetailPage({ params }: ListingPageProps) {
   const { id } = await params;
-  const listing = MOCK_LISTINGS.find((item) => item.id === id);
+  const listing = findListingByParam(id);
 
   if (!listing) {
     notFound();
@@ -100,18 +113,30 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
             {/* Left Column: Photo, Description, Highlights, Owner Info */}
             <div className="space-y-6 lg:col-span-7">
               {/* Photo Card */}
-              <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-beige">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+              <div className="group overflow-hidden rounded-2xl border border-[#E2D9CC] bg-white shadow-xs transition-all duration-200 hover:shadow-lg">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F0E8DC]">
+                  <SafeImage
                     src={listing.imageUrl}
                     alt={listing.title}
-                    className="h-full w-full object-cover"
+                    category={listing.category}
+                    title={listing.title}
+                    eager
+                    className="transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                  <span className="absolute left-4 top-4 inline-flex items-center rounded-full border border-border bg-cream/95 px-3 py-1 text-xs font-semibold text-navy shadow-xs">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B2A4A]/40 via-transparent to-[#1B2A4A]/15"
+                  />
+                  <span className="absolute left-4 top-4 inline-flex items-center rounded-full border border-white/50 bg-[#FAF6F0]/92 px-3 py-1 text-xs font-semibold text-[#1B2A4A] shadow-xs backdrop-blur-md">
                     {listing.category}
                   </span>
-                  <span className="absolute bottom-4 right-4 rounded-md bg-navy/90 px-2.5 py-1 text-xs font-semibold text-surface">
+                  {listing.owner.verified && (
+                    <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#2A7B5F]/92 px-3 py-1 text-xs font-semibold text-white shadow-xs backdrop-blur-md">
+                      <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      Verified Listing
+                    </span>
+                  )}
+                  <span className="absolute bottom-4 right-4 rounded-xl bg-[#1B2A4A]/90 px-3 py-1.5 text-xs font-semibold text-[#FAF6F0] shadow-xs backdrop-blur-md">
                     Condition: {listing.condition}
                   </span>
                 </div>
@@ -174,7 +199,7 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
                   <div className="flex items-start gap-3.5">
                     <div
                       aria-hidden="true"
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-surface"
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1B2A4A] text-sm font-bold text-[#FAF6F0] ring-2 ring-[#C9963E]/30"
                     >
                       {getInitials(listing.owner.name)}
                     </div>

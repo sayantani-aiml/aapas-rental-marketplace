@@ -30,7 +30,7 @@ export function SearchBar() {
     <form
       onSubmit={handleSubmit}
       aria-label="Search rentals in Kolkata"
-      className="rounded-2xl border border-border bg-surface p-2.5 shadow-[0_8px_28px_-12px_rgba(27,42,74,0.12)] sm:p-3"
+      className="rounded-2xl border border-[#E2D9CC] bg-white p-2.5 shadow-[0_10px_30px_-14px_rgba(27,42,74,0.14)] transition-shadow duration-200 focus-within:border-[#C9963E]/60 focus-within:shadow-[0_12px_32px_-14px_rgba(27,42,74,0.18)] sm:p-3"
     >
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12 md:items-center md:gap-0">
         {/* Keyword input */}

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { AiRentalAssistant } from "@/components/AiRentalAssistant";
 import { ListingCard, type ListingCardData } from "@/components/ListingCard";
+import { SafeImage } from "@/components/SafeImage";
 import { getListings, type ApiListing } from "@/lib/api";
 import { MOCK_LISTINGS, type Listing as MockListing } from "@/lib/mock-data";
 
@@ -195,6 +196,7 @@ function matchesCategory(listing: ApiListing, key: CategoryFilterKey): boolean {
 }
 
 type ExploreListing = ApiListing & {
+  condition?: string;
   owner: ApiListing["owner"] & {
     verified?: boolean;
   };
@@ -208,6 +210,7 @@ function mapApiListingToCard(item: ExploreListing): ListingCardData {
     dailyPrice: item.dailyRate,
     deposit: item.securityDeposit,
     area: item.area,
+    condition: item.condition,
     imageUrl: item.imageUrl,
     owner: {
       name: item.owner?.name ?? "AAPAS Member",
@@ -226,7 +229,8 @@ function mapMockListingsToApi(items: MockListing[]): ExploreListing[] {
     dailyRate: item.dailyPrice,
     securityDeposit: item.deposit,
     area: item.area,
-    imageUrl: null,
+    condition: item.condition,
+    imageUrl: item.imageUrl,
     isAvailable: item.available,
     createdAt: new Date(Date.now() - idx * 86_400_000).toISOString(),
     owner: {
@@ -559,7 +563,7 @@ export function ExploreClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search cameras, laptops, calculators, areas..."
-            className="h-10 w-full rounded-xl border border-border bg-cream/60 pl-9 pr-3 text-sm text-text placeholder:text-text-muted focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15"
+            className="h-10 w-full rounded-xl border border-[#E2D9CC] bg-[#FAF6F0]/70 pl-9 pr-3 text-sm text-text placeholder:text-text-muted transition-colors focus:border-[#C9963E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C9963E]/20"
           />
         </div>
 
@@ -613,7 +617,7 @@ export function ExploreClient() {
               id="explore-sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-10 cursor-pointer appearance-none rounded-xl border border-border bg-cream/60 pl-8 pr-8 text-xs font-semibold text-navy focus:border-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15 sm:text-sm"
+              className="h-10 cursor-pointer appearance-none rounded-xl border border-[#E2D9CC] bg-[#FAF6F0]/70 pl-8 pr-8 text-xs font-semibold text-[#1B2A4A] transition-colors focus:border-[#C9963E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C9963E]/20 sm:text-sm"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -692,8 +696,16 @@ export function ExploreClient() {
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-80 animate-pulse rounded-2xl border border-border bg-surface"
-                />
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[#E2D9CC] bg-white"
+                >
+                  <div className="aspect-[4/3] w-full animate-pulse bg-[#F0E8DC]" />
+                  <div className="space-y-3 p-4 sm:p-5">
+                    <div className="h-3 w-2/3 animate-pulse rounded bg-[#F0E8DC]" />
+                    <div className="h-5 w-4/5 animate-pulse rounded bg-[#F0E8DC]" />
+                    <div className="h-6 w-1/2 animate-pulse rounded bg-[#F0E8DC]" />
+                    <div className="h-10 w-full animate-pulse rounded-xl bg-[#F0E8DC]" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : filteredListings.length > 0 ? (
@@ -870,23 +882,35 @@ export function ExploreClient() {
                     {selectedOwnerProfile.listings.map((item) => (
                       <div
                         key={item.id}
-                        className="flex flex-col justify-between gap-3 rounded-xl border border-[#E2D9CC] bg-white p-3.5 transition-colors hover:border-[#1B2A4A]/35 sm:flex-row sm:items-center"
+                        className="flex flex-col justify-between gap-3 rounded-xl border border-[#E2D9CC] bg-white p-3 transition-all duration-200 hover:border-[#1B2A4A]/35 hover:shadow-sm sm:flex-row sm:items-center"
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-[#1B2A4A]">
-                            {item.title}
-                          </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#626875]">
-                            <span className="rounded-md bg-[#F0E8DC] px-2 py-0.5 text-[11px] font-medium text-[#1B2A4A]">
-                              {item.category}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin
-                                className="h-3 w-3 shrink-0 text-[#C9963E]"
-                                aria-hidden="true"
-                              />
-                              {item.area}
-                            </span>
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <div className="h-14 w-[74px] shrink-0 overflow-hidden rounded-lg border border-[#E2D9CC] bg-[#F0E8DC]">
+                            <SafeImage
+                              src={item.imageUrl}
+                              alt={item.title}
+                              category={item.category}
+                              title={item.title}
+                              compact
+                              showFallbackTitle={false}
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-[#1B2A4A]">
+                              {item.title}
+                            </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#626875]">
+                              <span className="rounded-md bg-[#F0E8DC] px-2 py-0.5 text-[11px] font-medium text-[#1B2A4A]">
+                                {item.category}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin
+                                  className="h-3 w-3 shrink-0 text-[#C9963E]"
+                                  aria-hidden="true"
+                                />
+                                {item.area}
+                              </span>
+                            </div>
                           </div>
                         </div>
 

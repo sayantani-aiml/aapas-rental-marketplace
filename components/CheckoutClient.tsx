@@ -19,8 +19,8 @@ import {
   Printer,
   QrCode,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
+import { SafeImage } from "@/components/SafeImage";
 import type { Listing } from "@/lib/mock-data";
 
 const UPI_ID = "aapas.rentals@okhdfcbank";
@@ -625,22 +625,16 @@ export function CheckoutClient({ listing }: CheckoutClientProps) {
           {/* Compact Item Summary */}
           <section className="rounded-2xl border border-[#E2D9CC] bg-white p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2D9CC] bg-[#F0E8DC]">
-                {listing.imageUrl ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={listing.imageUrl}
-                      alt={listing.title}
-                      className="h-full w-full object-cover"
-                    />
-                  </>
-                ) : (
-                  <Sparkles
-                    className="h-6 w-6 text-[#1B2A4A]/60"
-                    aria-hidden="true"
-                  />
-                )}
+              <div className="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-[#E2D9CC] bg-[#F0E8DC]">
+                <SafeImage
+                  src={listing.imageUrl}
+                  alt={listing.title}
+                  category={listing.category}
+                  title={listing.title}
+                  compact
+                  showFallbackTitle={false}
+                  eager
+                />
               </div>
 
               <div className="min-w-0 flex-1">

@@ -12,6 +12,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { SafeImage } from "@/components/SafeImage";
 import {
   KOLKATA_AREAS,
   LISTING_CATEGORIES,
@@ -256,21 +257,14 @@ export function ListItemForm() {
         </div>
 
         <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-cream/60 sm:flex">
-          <div className="relative aspect-[4/3] w-full shrink-0 bg-beige sm:w-52">
-            {submitted.previewImageUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={submitted.previewImageUrl}
-                alt={submitted.title}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-text-muted">
-                <ImageIcon className="h-7 w-7" aria-hidden="true" />
-                <span className="text-xs font-medium">No photo added</span>
-              </div>
-            )}
-            <span className="absolute bottom-2.5 right-2.5 rounded-md bg-navy/85 px-2 py-0.5 text-[11px] font-medium text-surface">
+          <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-beige sm:w-52">
+            <SafeImage
+              src={submitted.previewImageUrl}
+              alt={submitted.title}
+              category={submitted.category}
+              title={submitted.title}
+            />
+            <span className="absolute bottom-2.5 right-2.5 rounded-lg bg-[#1B2A4A]/88 px-2 py-0.5 text-[11px] font-medium text-[#FAF6F0] backdrop-blur-md">
               {submitted.condition}
             </span>
           </div>
