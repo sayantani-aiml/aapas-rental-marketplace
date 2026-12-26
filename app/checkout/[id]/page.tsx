@@ -47,6 +47,7 @@ function findListingByParam(rawId: string): Listing | undefined {
   return undefined;
 }
 export const dynamic = "force-dynamic";
+export const instant = false;
 export async function generateMetadata({
   params,
 }: CheckoutPageProps): Promise<Metadata> {
